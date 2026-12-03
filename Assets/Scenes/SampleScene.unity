@@ -1691,8 +1691,6 @@ MonoBehaviour:
   _playerModel: {fileID: 1936290928}
   _arrowPool: {fileID: 826050687}
   _radius: 62
-  _maxRange: 40
-  _minRange: 8
 --- !u!114 &826050687
 MonoBehaviour:
   m_ObjectHideFlags: 0
