@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 public class EnemyMeleeAttack : MonoBehaviour
@@ -10,6 +11,8 @@ public class EnemyMeleeAttack : MonoBehaviour
     private float _baseAttackInterval;
     private Health _targetHealth;
     private float _nextAttackTime;
+
+    public event Action TargetAttacked;
 
     private void Awake()
     {
@@ -52,6 +55,8 @@ public class EnemyMeleeAttack : MonoBehaviour
 
         _targetHealth.TakeDamage(_damage);
         _nextAttackTime = Time.time + _attackInterval;
+
+        TargetAttacked?.Invoke();
     }
 
     private float GetFlatDistance()
