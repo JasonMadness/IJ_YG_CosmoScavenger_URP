@@ -4,6 +4,7 @@ public class Enemy : MonoBehaviour
 {
     [SerializeField] private EnemyMover _enemyMover;
     [SerializeField] private EnemyMeleeAttack _enemyMeleeAttack;
+    [SerializeField] private EnemyMeleeAnimation _enemyMeleeAnimation;
     [SerializeField] private Health _health;
     [SerializeField] private int _experienceReward = 10;
 
@@ -24,11 +25,18 @@ public class Enemy : MonoBehaviour
     private void OnEnable()
     {
         _health.Died += HandleDeath;
+
+        if (_enemyMeleeAttack != null && _enemyMeleeAnimation != null)
+            _enemyMeleeAttack.TargetAttacked += _enemyMeleeAnimation.PlayAttack;
     }
 
     private void OnDisable()
     {
         _health.Died -= HandleDeath;
+
+        if (_enemyMeleeAttack != null && _enemyMeleeAnimation != null)
+            _enemyMeleeAttack.TargetAttacked -= _enemyMeleeAnimation.PlayAttack;
+
         _isSpawned = false;
     }
 
