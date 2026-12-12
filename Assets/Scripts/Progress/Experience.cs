@@ -7,17 +7,15 @@ public class Experience : MonoBehaviour
     [SerializeField] private int _baseRequirement = 30;
     [SerializeField] private int _requirementIncrease = 20;
 
-    private int _level;
-    private int _currentExperience;
-    private int _requiredExperience;
+    private LevelTrack _track;
 
-    public int Level => _level;
+    public int Level => _track.Level;
 
-    public int CurrentExperience => _currentExperience;
+    public int CurrentExperience => _track.CurrentExperience;
 
-    public int RequiredExperience => _requiredExperience;
+    public int RequiredExperience => _track.RequiredExperience;
 
-    public float Progress => _requiredExperience <= 0 ? 0f : (float)_currentExperience / _requiredExperience;
+    public float Progress => _track.Progress;
 
     public event Action Changed;
 
@@ -25,8 +23,14 @@ public class Experience : MonoBehaviour
 
     private void Awake()
     {
-        _level = _initialLevel;
-        _requiredExperience = _baseRequirement;
+        _track = new LevelTrack(_initialLevel, _baseRequirement, _requirementIncrease);
+        _track.LevelIncreased += OnLevelIncreased;
+    }
+
+    private void OnDestroy()
+    {
+        if (_track != null)
+            _track.LevelIncreased -= OnLevelIncreased;
     }
 
     public void Add(int amount)
@@ -34,16 +38,12 @@ public class Experience : MonoBehaviour
         if (amount <= 0)
             return;
 
-        _currentExperience += amount;
-
-        while (_currentExperience >= _requiredExperience)
-        {
-            _currentExperience -= _requiredExperience;
-            _level++;
-            _requiredExperience += _requirementIncrease;
-            LevelIncreased?.Invoke();
-        }
-
+        _track.Add(amount);
         Changed?.Invoke();
+    }
+
+    private void OnLevelIncreased()
+    {
+        LevelIncreased?.Invoke();
     }
 }
