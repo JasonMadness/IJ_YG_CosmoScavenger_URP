@@ -13,6 +13,9 @@ public sealed class MetaProgressionData
     [SerializeField] private float _bonusMoveSpeed;
     [SerializeField] private float _bonusAttackSpeed;
     [SerializeField] private float _bonusArmor;
+    [SerializeField] private int _availableBonuses;
+    // Намеренно без инициализатора: старые сейвы читаются как версия 0.
+    [SerializeField] private int _saveVersion;
 
     public int MetaLevel
     {
@@ -68,6 +71,18 @@ public sealed class MetaProgressionData
         set => _bonusArmor = SanitizeBonus(value);
     }
 
+    public int AvailableBonuses
+    {
+        get => _availableBonuses;
+        set => _availableBonuses = Mathf.Max(0, value);
+    }
+
+    public int SaveVersion
+    {
+        get => _saveVersion;
+        set => _saveVersion = Mathf.Max(0, value);
+    }
+
     /// <summary>
     /// Приводит данные к допустимым значениям. Нужен после десериализации:
     /// JsonUtility пишет напрямую в поля и не вызывает property-сеттеры.
@@ -84,6 +99,8 @@ public sealed class MetaProgressionData
         _bonusMoveSpeed = SanitizeBonus(_bonusMoveSpeed);
         _bonusAttackSpeed = SanitizeBonus(_bonusAttackSpeed);
         _bonusArmor = SanitizeBonus(_bonusArmor);
+        _availableBonuses = Mathf.Max(0, _availableBonuses);
+        _saveVersion = Mathf.Max(0, _saveVersion);
     }
 
     private static float SanitizeBonus(float value)

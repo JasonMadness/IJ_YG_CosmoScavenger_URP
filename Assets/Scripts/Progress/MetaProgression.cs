@@ -14,6 +14,7 @@ public sealed class MetaProgression : MonoBehaviour
     [SerializeField] private float _bonusMoveSpeed;
     [SerializeField] private float _bonusAttackSpeed;
     [SerializeField] private float _bonusArmor;
+    [SerializeField] private int _availableBonuses;
 
     private readonly MetaProgressionStore _store = new MetaProgressionStore();
     private readonly LevelTrack _experience = new LevelTrack(InitialLevel, BaseExperienceRequirement, RequirementIncrease);
@@ -42,6 +43,8 @@ public sealed class MetaProgression : MonoBehaviour
     public float BonusAttackSpeed => _bonusAttackSpeed;
 
     public float BonusArmor => _bonusArmor;
+
+    public int AvailableBonuses => _availableBonuses;
 
     public event Action Changed;
 
@@ -75,7 +78,37 @@ public sealed class MetaProgression : MonoBehaviour
             return;
 
         _experience.Add(amount);
+
+        // Награда за забег попадает и в баланс, который тратится в магазине.
+        long totalBonuses = (long)_availableBonuses + amount;
+        _availableBonuses = totalBonuses > int.MaxValue ? int.MaxValue : (int)totalBonuses;
+
         NotifyChanged();
+    }
+
+    public float GetBonus(PermanentBonus bonus)
+    {
+        switch (bonus)
+        {
+            case PermanentBonus.Damage:
+                return _bonusDamage;
+            case PermanentBonus.MoveSpeed:
+                return _bonusMoveSpeed;
+            case PermanentBonus.AttackSpeed:
+                return _bonusAttackSpeed;
+            case PermanentBonus.Armor:
+                return _bonusArmor;
+            default:
+                return 0f;
+        }
+    }
+
+    public int GetUpgradeLevel(PermanentBonus bonus, float amountPerLevel)
+    {
+        if (!(amountPerLevel > 0f) || float.IsInfinity(amountPerLevel))
+            return 0;
+
+        return Mathf.Max(0, Mathf.RoundToInt(GetBonus(bonus) / amountPerLevel));
     }
 
     public void AdvanceStory()
@@ -89,6 +122,15 @@ public sealed class MetaProgression : MonoBehaviour
     }
 
     public void AddBonus(PermanentBonus bonus, float amount)
+    {
+        if (amount <= 0f || float.IsNaN(amount) || float.IsInfinity(amount))
+            return;
+
+        AddBonusValue(bonus, amount);
+        NotifyChanged();
+    }
+
+    private void AddBonusValue(PermanentBonus bonus, float amount)
     {
         if (amount <= 0f || float.IsNaN(amount) || float.IsInfinity(amount))
             return;
@@ -108,8 +150,6 @@ public sealed class MetaProgression : MonoBehaviour
                 _bonusArmor += amount;
                 break;
         }
-
-        NotifyChanged();
     }
 
     private void Update()
@@ -182,6 +222,8 @@ public sealed class MetaProgression : MonoBehaviour
         data.BonusMoveSpeed = _bonusMoveSpeed;
         data.BonusAttackSpeed = _bonusAttackSpeed;
         data.BonusArmor = _bonusArmor;
+        data.AvailableBonuses = _availableBonuses;
+        data.SaveVersion = 2;
         return data;
     }
 
@@ -197,6 +239,11 @@ public sealed class MetaProgression : MonoBehaviour
         _bonusMoveSpeed = SanitizeBonus(data.BonusMoveSpeed);
         _bonusAttackSpeed = SanitizeBonus(data.BonusAttackSpeed);
         _bonusArmor = SanitizeBonus(data.BonusArmor);
+
+        // В старых сейвах баланса не было: считаем доступным весь текущий опыт.
+        _availableBonuses = data.SaveVersion < 2
+            ? Mathf.Max(0, data.CurrentExperience)
+            : Mathf.Max(0, data.AvailableBonuses);
     }
 
     private static float SanitizeBonus(float value)
