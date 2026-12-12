@@ -11,6 +11,8 @@ public class EnemyDetector : MonoBehaviour
 
     private readonly Collider[] _buffer = new Collider[MaxColliders];
 
+    public float Radius => _radius;
+
     public event Action<Enemy> ClosestEnemyDetected;
 
     private void Update()
