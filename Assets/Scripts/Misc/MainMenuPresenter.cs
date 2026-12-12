@@ -6,6 +6,8 @@ public sealed class MainMenuPresenter : MonoBehaviour
 {
     [SerializeField] private string _gameSceneName = "GameScene";
     [SerializeField] private Button _startButton;
+    [SerializeField] private Button _shopButton;
+    [SerializeField] private GameObject _shopPanel;
     [SerializeField] private Text _levelLabel;
     [SerializeField] private Text _storyLabel;
 
@@ -14,6 +16,7 @@ public sealed class MainMenuPresenter : MonoBehaviour
     private void OnEnable()
     {
         _startButton.onClick.AddListener(StartGame);
+        _shopButton.onClick.AddListener(OpenShop);
 
         _progression = MetaProgression.Instance;
 
@@ -26,6 +29,7 @@ public sealed class MainMenuPresenter : MonoBehaviour
     private void OnDisable()
     {
         _startButton.onClick.RemoveListener(StartGame);
+        _shopButton.onClick.RemoveListener(OpenShop);
 
         if (_progression != null)
             _progression.Changed -= Refresh;
@@ -34,6 +38,12 @@ public sealed class MainMenuPresenter : MonoBehaviour
     private void StartGame()
     {
         SceneManager.LoadScene(_gameSceneName);
+    }
+
+    private void OpenShop()
+    {
+        if (_shopPanel != null)
+            _shopPanel.SetActive(true);
     }
 
     private void Refresh()
