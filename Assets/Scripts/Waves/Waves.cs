@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -23,6 +24,7 @@ public class Waves : MonoBehaviour
     [SerializeField] private int _currentWave = 1;
 
     private readonly GameSession _session = new();
+    private readonly RunStatistics _stats = new();
 
     private WaveRules _rules;
     private WaveSpawner _spawner;
@@ -56,6 +58,12 @@ public class Waves : MonoBehaviour
 
     public IReadOnlyList<Enemy> LivingEnemies => _tracker.Living;
 
+    public int Kills => _stats.Kills;
+
+    public int CompletedWaves => _stats.CompletedWaves;
+
+    public event Action<bool> Ended;
+
     private void Awake()
     {
         _rules = new WaveRules(_waveBalance.FirstWaveCount, _waveBalance.GrowthStep);
@@ -71,6 +79,7 @@ public class Waves : MonoBehaviour
             _arenaSettings.ApproachEpsilon);
 
         _tracker.EnemyDied += _guard.Forget;
+        _tracker.EnemyDied += HandleEnemyDied;
         _tracker.AllCleared += HandleAllEnemiesCleared;
         _session.Ended += HandleGameEnded;
     }
@@ -123,6 +132,7 @@ public class Waves : MonoBehaviour
         if (_tracker != null)
         {
             _tracker.EnemyDied -= _guard.Forget;
+            _tracker.EnemyDied -= HandleEnemyDied;
             _tracker.AllCleared -= HandleAllEnemiesCleared;
             _tracker.Clear();
         }
@@ -160,6 +170,9 @@ public class Waves : MonoBehaviour
     {
         if (_tracker.ActiveCount > 0)
             return;
+
+        // Волна пройдена только когда уничтожены все её враги.
+        _stats.RegisterCompletedWave();
 
         if (_currentWave >= _progression.FinalWave)
         {
@@ -205,8 +218,14 @@ public class Waves : MonoBehaviour
         _session.Win();
     }
 
+    private void HandleEnemyDied(Enemy enemy)
+    {
+        _stats.RegisterKill();
+    }
+
     private void HandleGameEnded(bool victory)
     {
         _phase = victory ? WavePhase.Victory : WavePhase.GameOver;
+        Ended?.Invoke(victory);
     }
 }

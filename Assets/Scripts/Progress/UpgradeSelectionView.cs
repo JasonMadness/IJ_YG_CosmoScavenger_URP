@@ -37,6 +37,15 @@ public class UpgradeSelectionView : MonoBehaviour
         ShowOptions();
     }
 
+    /// <summary>
+    /// Скрывает панель без снятия паузы: забег уже завершён, выбор улучшения не нужен.
+    /// </summary>
+    public void Hide()
+    {
+        _pendingSelections = 0;
+        _panel.SetActive(false);
+    }
+
     private void ShowOptions()
     {
         FillOptions();
