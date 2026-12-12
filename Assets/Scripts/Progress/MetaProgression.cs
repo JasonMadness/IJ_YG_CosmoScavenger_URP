@@ -111,6 +111,20 @@ public sealed class MetaProgression : MonoBehaviour
         return Mathf.Max(0, Mathf.RoundToInt(GetBonus(bonus) / amountPerLevel));
     }
 
+    public bool TryPurchaseUpgrade(PermanentBonus bonus, float amountPerLevel, int price)
+    {
+        if (!(amountPerLevel > 0f) || float.IsInfinity(amountPerLevel))
+            return false;
+
+        if (price <= 0 || _availableBonuses < price)
+            return false;
+
+        _availableBonuses -= price;
+        AddBonusValue(bonus, amountPerLevel);
+        NotifyChanged();
+        return true;
+    }
+
     public void AdvanceStory()
     {
         if (IsStoryFinished)
@@ -118,15 +132,6 @@ public sealed class MetaProgression : MonoBehaviour
 
         _storyLineIndex++;
         StoryAdvanced?.Invoke();
-        NotifyChanged();
-    }
-
-    public void AddBonus(PermanentBonus bonus, float amount)
-    {
-        if (amount <= 0f || float.IsNaN(amount) || float.IsInfinity(amount))
-            return;
-
-        AddBonusValue(bonus, amount);
         NotifyChanged();
     }
 
