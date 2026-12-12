@@ -32,6 +32,4 @@ public readonly struct RunReward
     public int VictoryExperience { get; }
 
     public int TotalExperience => ExperienceForKills + ExperienceForWaves + VictoryExperience;
-
-    public bool HasBonus => Victory;
 }

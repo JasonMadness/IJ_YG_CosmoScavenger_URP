@@ -100,13 +100,8 @@ public sealed class RunResultsPresenter : MonoBehaviour
 
         progression.AddExperience(reward.TotalExperience);
 
-        if (!victory)
-            return;
-
-        progression.AdvanceStory();
-
-        if (_rewardSettings.VictoryBonusAmount > 0f)
-            progression.AddBonus(_rewardSettings.VictoryBonus, _rewardSettings.VictoryBonusAmount);
+        if (victory)
+            progression.AdvanceStory();
     }
 
     private void ShowResults(bool victory, RunReward reward, MetaProgression progression)
@@ -133,7 +128,7 @@ public sealed class RunResultsPresenter : MonoBehaviour
                + "Пройдено волн: " + reward.CompletedWaves + " × " + _rewardSettings.ExperiencePerWave
                + " = +" + reward.ExperienceForWaves + "\n"
                + "Бонус за победу: " + victoryLine + "\n"
-               + "Итого мета-опыта: +" + reward.TotalExperience;
+               + "Итого бонусов: +" + reward.TotalExperience;
     }
 
     private string BuildProgressText(RunReward reward, MetaProgression progression)
@@ -146,34 +141,10 @@ public sealed class RunResultsPresenter : MonoBehaviour
         string text = "Мета-уровень: " + progression.MetaLevel + "\n"
                       + "Опыт: " + progression.CurrentExperience + " / " + progression.RequiredExperience
                       + " (" + percent + "%)\n"
-                      + "Сюжет: " + progression.StoryLineIndex + " / " + progression.StoryLineCount;
-
-        if (reward.HasBonus && _rewardSettings.VictoryBonusAmount > 0f)
-            text += "\nПостоянный бонус: " + FormatBonus(_rewardSettings.VictoryBonus, _rewardSettings.VictoryBonusAmount);
+                      + "Сюжет: " + progression.StoryLineIndex + " / " + progression.StoryLineCount + "\n"
+                      + "Доступно бонусов: " + progression.AvailableBonuses;
 
         return text;
-    }
-
-    private static string FormatBonus(PermanentBonus bonus, float amount)
-    {
-        switch (bonus)
-        {
-            case PermanentBonus.Damage:
-                return "урон +" + PercentText(amount);
-            case PermanentBonus.MoveSpeed:
-                return "скорость передвижения +" + PercentText(amount);
-            case PermanentBonus.AttackSpeed:
-                return "скорость атаки +" + PercentText(amount);
-            case PermanentBonus.Armor:
-                return "броня +" + amount.ToString("0.##");
-            default:
-                return amount.ToString("0.##");
-        }
-    }
-
-    private static string PercentText(float amount)
-    {
-        return Mathf.RoundToInt(amount * 100f) + "%";
     }
 
     private void RestartRun()
