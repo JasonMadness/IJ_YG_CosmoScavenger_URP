@@ -16,14 +16,16 @@ public class Blaster : Weapon
         if (Target == null)
             return;
 
-        float damage = ApplyDamageMultiplier(Random.Range(MinDamage, MaxDamage));
+        float damageRoll = Random.Range(MinDamage, MaxDamage);
+        float damage = ApplyDamageMultiplier(damageRoll);
+        float roll01 = Mathf.InverseLerp(MinDamage, MaxDamage, damageRoll);
 
         _nextShootTime = Time.time + CurrentShootDelay;
 
         Projectile projectile = _projectilePool.Get();
         projectile.transform.position = ShootPoint.position;
         projectile.transform.rotation = GetAimRotation();
-        projectile.SetDamage(damage);
+        projectile.SetDamage(damage, roll01);
     }
 
     private Quaternion GetAimRotation()
