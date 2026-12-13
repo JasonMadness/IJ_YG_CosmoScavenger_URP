@@ -44,6 +44,11 @@ public class Player : MonoBehaviour
         _playerShooter.IncreaseAttackSpeed(percent);
     }
 
+    public void IncreaseAttackRadius(float percent)
+    {
+        _enemyDetector.IncreaseRadius(percent);
+    }
+
     public void IncreaseArmor(float amount)
     {
         _health.AddDamageResistance(amount);

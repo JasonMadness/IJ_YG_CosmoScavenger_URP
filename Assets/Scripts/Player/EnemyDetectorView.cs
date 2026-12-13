@@ -28,6 +28,18 @@ public sealed class EnemyDetectorView : MonoBehaviour
         FitToDetectorRadius();
     }
 
+    private void OnEnable()
+    {
+        if (_detector != null)
+            _detector.RadiusChanged += FitToDetectorRadius;
+    }
+
+    private void OnDisable()
+    {
+        if (_detector != null)
+            _detector.RadiusChanged -= FitToDetectorRadius;
+    }
+
     private void Update()
     {
         if (_circle == null)

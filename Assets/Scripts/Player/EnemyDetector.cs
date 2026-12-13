@@ -11,9 +11,18 @@ public class EnemyDetector : MonoBehaviour
 
     private readonly Collider[] _buffer = new Collider[MaxColliders];
 
+    private float _baseRadius;
+
     public float Radius => _radius;
 
     public event Action<Enemy> ClosestEnemyDetected;
+
+    public event Action RadiusChanged;
+
+    private void Awake()
+    {
+        _baseRadius = _radius;
+    }
 
     private void Update()
     {
@@ -46,6 +55,18 @@ public class EnemyDetector : MonoBehaviour
         }
 
         ClosestEnemyDetected?.Invoke(closestEnemy);
+    }
+
+    /// <summary>
+    /// Увеличивает радиус на долю базового (настроенного в Inspector) радиуса.
+    /// </summary>
+    public void IncreaseRadius(float percent)
+    {
+        if (!(percent > 0f) || float.IsInfinity(percent))
+            return;
+
+        _radius += _baseRadius * percent;
+        RadiusChanged?.Invoke();
     }
 
     private void OnDrawGizmosSelected()
