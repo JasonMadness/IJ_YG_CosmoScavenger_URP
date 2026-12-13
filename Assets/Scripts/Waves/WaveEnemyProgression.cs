@@ -9,6 +9,19 @@ public sealed class WaveEnemyData
     [SerializeField] private float _attackSpeedMultiplier = 1f;
     [SerializeField] private float _experienceMultiplier = 1f;
 
+    public WaveEnemyData()
+    {
+    }
+
+    public WaveEnemyData(float healthMultiplier, float damageMultiplier, float speedMultiplier, float attackSpeedMultiplier, float experienceMultiplier)
+    {
+        _healthMultiplier = healthMultiplier;
+        _damageMultiplier = damageMultiplier;
+        _speedMultiplier = speedMultiplier;
+        _attackSpeedMultiplier = attackSpeedMultiplier;
+        _experienceMultiplier = experienceMultiplier;
+    }
+
     public float HealthMultiplier => _healthMultiplier;
 
     public float DamageMultiplier => _damageMultiplier;
@@ -35,7 +48,15 @@ public sealed class WaveEnemyProgression
 {
     private const int DefaultFinalWave = 6;
 
-    [SerializeField] private WaveEnemyData[] _waves = new WaveEnemyData[DefaultFinalWave];
+    [SerializeField] private WaveEnemyData[] _waves =
+    {
+        new WaveEnemyData(1.00f, 1.00f, 1.00f, 1.00f, 1.00f),
+        new WaveEnemyData(1.05f, 1.03f, 1.02f, 1.02f, 1.05f),
+        new WaveEnemyData(1.10f, 1.06f, 1.03f, 1.03f, 1.10f),
+        new WaveEnemyData(1.16f, 1.09f, 1.04f, 1.04f, 1.15f),
+        new WaveEnemyData(1.22f, 1.12f, 1.05f, 1.05f, 1.20f),
+        new WaveEnemyData(1.30f, 1.15f, 1.07f, 1.07f, 1.25f),
+    };
 
     [SerializeField] private float _bossHealthMultiplier = 5f;
     [SerializeField] private float _bossDamageMultiplier = 2f;
