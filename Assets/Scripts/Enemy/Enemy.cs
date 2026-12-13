@@ -98,6 +98,21 @@ public class Enemy : MonoBehaviour
         _health.TakeDamage(damage);
     }
 
+    public Vector3 GetDamageNumberPosition()
+    {
+        float topY = transform.position.y;
+
+        foreach (Collider ownCollider in _colliders)
+        {
+            if (ownCollider == null)
+                continue;
+
+            topY = Mathf.Max(topY, ownCollider.bounds.max.y);
+        }
+
+        return new Vector3(transform.position.x, topY + 0.25f, transform.position.z);
+    }
+
     private void IgnorePlayerCollisions()
     {
         if (_playerColliders == null)
