@@ -3,7 +3,7 @@ using UnityEngine;
 
 public class Health : MonoBehaviour
 {
-    private const float MaxResistance = 0.9f;
+    public const float MaxResistance = 0.9f;
 
     [SerializeField] private float _maxHealth;
 
@@ -15,6 +15,8 @@ public class Health : MonoBehaviour
     public float CurrentHealth => _currentHealth;
 
     public float MaxHealth => _maxHealth;
+
+    public float DamageResistance => _damageResistance;
 
     public event Action Died;
 

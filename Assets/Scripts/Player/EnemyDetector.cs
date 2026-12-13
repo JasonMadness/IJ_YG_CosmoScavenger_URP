@@ -15,6 +15,8 @@ public class EnemyDetector : MonoBehaviour
 
     public float Radius => _radius;
 
+    public float BaseRadius => _baseRadius;
+
     public event Action<Enemy> ClosestEnemyDetected;
 
     public event Action RadiusChanged;

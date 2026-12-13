@@ -16,7 +16,15 @@ public abstract class Weapon : MonoBehaviour
 
     protected Transform ShootPoint => _shootPoint;
 
-    protected float CurrentShootDelay => ShootDelay * _shootDelayMultiplier;
+    public float CurrentShootDelay => ShootDelay * _shootDelayMultiplier;
+
+    public float MinShootDelay => ShootDelay * MinShootDelayMultiplier;
+
+    public Vector2 GetDamageRange(float extraDamagePercent = 0f)
+    {
+        float multiplier = _damageMultiplier + extraDamagePercent;
+        return new Vector2(MinDamage, MaxDamage) * multiplier;
+    }
 
     public void SetTarget(Enemy target)
     {

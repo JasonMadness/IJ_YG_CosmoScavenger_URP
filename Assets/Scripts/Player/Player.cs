@@ -29,6 +29,23 @@ public class Player : MonoBehaviour
         _experience.Add(amount);
     }
 
+    public float CurrentShootDelay => _playerShooter.CurrentShootDelay;
+
+    public float MinShootDelay => _playerShooter.MinShootDelay;
+
+    public float MoveSpeed => _playerMover.MoveSpeed;
+
+    public float DamageResistance => _health.DamageResistance;
+
+    public float AttackRadius => _enemyDetector.Radius;
+
+    public float BaseAttackRadius => _enemyDetector.BaseRadius;
+
+    public Vector2 GetDamageRange(float extraDamagePercent = 0f)
+    {
+        return _playerShooter.GetDamageRange(extraDamagePercent);
+    }
+
     public void IncreaseDamage(float percent)
     {
         _playerShooter.IncreaseDamage(percent);

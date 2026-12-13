@@ -25,6 +25,15 @@ public class PlayerShooter : MonoBehaviour
         _weapon.IncreaseAttackSpeed(percent);
     }
 
+    public float CurrentShootDelay => _weapon.CurrentShootDelay;
+
+    public float MinShootDelay => _weapon.MinShootDelay;
+
+    public Vector2 GetDamageRange(float extraDamagePercent = 0f)
+    {
+        return _weapon.GetDamageRange(extraDamagePercent);
+    }
+
     private void Update()
     {
         if (_target == null)

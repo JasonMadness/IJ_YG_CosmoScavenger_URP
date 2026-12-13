@@ -56,7 +56,7 @@ public class UpgradeSelectionView : MonoBehaviour
             _optionButtons[i].gameObject.SetActive(hasOption);
 
             if (hasOption)
-                _optionLabels[i].text = _options[i].Title + "\n" + _options[i].Description;
+                _optionLabels[i].text = _options[i].Title + "\n" + _options[i].GetDescription(_player);
         }
 
         _panel.SetActive(true);

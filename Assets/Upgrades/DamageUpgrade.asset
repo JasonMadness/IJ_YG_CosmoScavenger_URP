@@ -13,5 +13,4 @@ MonoBehaviour:
   m_Name: DamageUpgrade
   m_EditorClassIdentifier: 
   _title: "\u0423\u0432\u0435\u043B\u0438\u0447\u0435\u043D\u0438\u0435 \u0443\u0440\u043E\u043D\u0430"
-  _description: "+25% \u0443\u0440\u043E\u043D\u0430"
-  _damagePercent: 0.25
+  _damagePercent: 0.05

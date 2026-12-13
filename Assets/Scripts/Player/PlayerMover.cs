@@ -20,6 +20,8 @@ public class PlayerMover : MonoBehaviour
 
     public float MoveMagnitude => _moveMagnitude;
 
+    public float MoveSpeed => _moveSpeed;
+
     private void Awake()
     {
         _playerControls = new PlayerControls();
