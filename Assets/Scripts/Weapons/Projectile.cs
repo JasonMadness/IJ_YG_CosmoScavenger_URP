@@ -6,6 +6,7 @@ public class Projectile : MonoBehaviour
     [SerializeField] private Rigidbody _rigidbody;
 
     private float _damage;
+    private float _damageRoll01;
     private ProjectilePool _pool;
     private bool _isReleased;
 
@@ -15,9 +16,10 @@ public class Projectile : MonoBehaviour
         _isReleased = false;
     }
 
-    public void SetDamage(float damage)
+    public void SetDamage(float damage, float damageRoll01)
     {
         _damage = damage;
+        _damageRoll01 = damageRoll01;
     }
 
     private void FixedUpdate()
@@ -29,7 +31,9 @@ public class Projectile : MonoBehaviour
     {
         if (collision.gameObject.TryGetComponent(out Enemy enemy))
         {
+            Vector3 damageNumberPosition = enemy.GetDamageNumberPosition();
             enemy.TakeDamage(_damage);
+            DamageNumberSpawner.Show(damageNumberPosition, _damage, _damageRoll01);
         }
 
         if (_pool == null)
