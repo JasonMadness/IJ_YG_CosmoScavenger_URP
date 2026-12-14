@@ -1,6 +1,6 @@
 public sealed class WaveRules
 {
-    public const int FinalWave = 6;
+    public const int FinalWave = 5;
 
     private readonly int _firstWaveCount;
     private readonly int _growthStep;
