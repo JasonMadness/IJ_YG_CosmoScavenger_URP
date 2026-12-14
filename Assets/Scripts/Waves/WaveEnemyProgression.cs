@@ -46,7 +46,7 @@ public sealed class WaveEnemyData
 [System.Serializable]
 public sealed class WaveEnemyProgression
 {
-    private const int DefaultFinalWave = 6;
+    private const int DefaultFinalWave = 5;
 
     [SerializeField] private WaveEnemyData[] _waves =
     {
@@ -55,7 +55,6 @@ public sealed class WaveEnemyProgression
         new WaveEnemyData(1.10f, 1.06f, 1.03f, 1.03f, 1.10f),
         new WaveEnemyData(1.16f, 1.09f, 1.04f, 1.04f, 1.15f),
         new WaveEnemyData(1.22f, 1.12f, 1.05f, 1.05f, 1.20f),
-        new WaveEnemyData(1.30f, 1.15f, 1.07f, 1.07f, 1.25f),
     };
 
     [SerializeField] private float _bossHealthMultiplier = 5f;
