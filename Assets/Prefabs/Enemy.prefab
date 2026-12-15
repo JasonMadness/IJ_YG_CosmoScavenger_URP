@@ -240,6 +240,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _enemyMover: {fileID: 5513576351798558807}
   _enemyMeleeAttack: {fileID: 6687741307304460532}
+  _enemyRangedAttack: {fileID: 0}
   _enemyMeleeAnimation: {fileID: 7558704486451342958}
   _health: {fileID: 1509251071252327861}
   _experienceReward: 10

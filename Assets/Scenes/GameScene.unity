@@ -1104,26 +1104,51 @@ MonoBehaviour:
       _speedMultiplier: 1
       _attackSpeedMultiplier: 1
       _experienceMultiplier: 1
+      _composition:
+        _gruntWeight: 1
+        _runnerWeight: 0
+        _bruteWeight: 0
+        _shooterWeight: 0
     - _healthMultiplier: 1.05
       _damageMultiplier: 1.03
       _speedMultiplier: 1.02
       _attackSpeedMultiplier: 1.02
       _experienceMultiplier: 1.05
+      _composition:
+        _gruntWeight: 3
+        _runnerWeight: 1
+        _bruteWeight: 0
+        _shooterWeight: 0
     - _healthMultiplier: 1.1
       _damageMultiplier: 1.06
       _speedMultiplier: 1.03
       _attackSpeedMultiplier: 1.03
       _experienceMultiplier: 1.1
+      _composition:
+        _gruntWeight: 3
+        _runnerWeight: 2
+        _bruteWeight: 1
+        _shooterWeight: 0
     - _healthMultiplier: 1.16
       _damageMultiplier: 1.09
       _speedMultiplier: 1.04
       _attackSpeedMultiplier: 1.04
       _experienceMultiplier: 1.15
+      _composition:
+        _gruntWeight: 3
+        _runnerWeight: 1
+        _bruteWeight: 1
+        _shooterWeight: 1
     - _healthMultiplier: 1.22
       _damageMultiplier: 1.12
       _speedMultiplier: 1.05
       _attackSpeedMultiplier: 1.05
       _experienceMultiplier: 1.2
+      _composition:
+        _gruntWeight: 2
+        _runnerWeight: 2
+        _bruteWeight: 1
+        _shooterWeight: 2
     _bossHealthMultiplier: 5
     _bossDamageMultiplier: 2
     _bossSpeedMultiplier: 1.1
@@ -1839,6 +1864,10 @@ GameObject:
   - component: {fileID: 173885322}
   - component: {fileID: 173885324}
   - component: {fileID: 173885325}
+  - component: {fileID: 173885326}
+  - component: {fileID: 173885327}
+  - component: {fileID: 173885328}
+  - component: {fileID: 173885329}
   m_Layer: 0
   m_Name: Pools
   m_TagString: Untagged
@@ -1887,6 +1916,62 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _prefab: {fileID: 3110680251446438433, guid: e7c51fde6fd220c4dbe35ff2fb31aead, type: 3}
+  _archetype: 0
+--- !u!114 &173885326
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 173885321}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 664dc0bbffbfded418fafaebe607fe79, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _prefab: {fileID: 3110680251446438433, guid: aeaf16cc772ff2a73611f4bccc70e21b, type: 3}
+  _archetype: 1
+--- !u!114 &173885327
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 173885321}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 664dc0bbffbfded418fafaebe607fe79, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _prefab: {fileID: 3110680251446438433, guid: b6c6850965a27f215fa1064e2b059715, type: 3}
+  _archetype: 2
+--- !u!114 &173885328
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 173885321}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 664dc0bbffbfded418fafaebe607fe79, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _prefab: {fileID: 3110680251446438433, guid: 8be8be9b627852814fcc25920996a1db, type: 3}
+  _archetype: 3
+--- !u!114 &173885329
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 173885321}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f24a10db13c77f83b9c2c2ab0b09f267, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _prefab: {fileID: 2506761349768324234, guid: 73b9bde1a02a38409ff68d2da34a304b, type: 3}
 --- !u!1 &176286786
 GameObject:
   m_ObjectHideFlags: 0
@@ -14941,7 +15026,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 88d7a21409c27e646ab97b27ffa4f0a5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _enemyPool: {fileID: 173885325}
+  _enemyPools:
+  - {fileID: 173885325}
+  - {fileID: 173885326}
+  - {fileID: 173885327}
+  - {fileID: 173885328}
+  _enemyProjectilePool: {fileID: 173885329}
   _player: {fileID: 1672365944}
 --- !u!1001 &1766698344
 PrefabInstance:

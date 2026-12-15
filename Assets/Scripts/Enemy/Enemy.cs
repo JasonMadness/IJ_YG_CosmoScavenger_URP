@@ -4,6 +4,7 @@ public class Enemy : MonoBehaviour
 {
     [SerializeField] private EnemyMover _enemyMover;
     [SerializeField] private EnemyMeleeAttack _enemyMeleeAttack;
+    [SerializeField] private EnemyRangedAttack _enemyRangedAttack;
     [SerializeField] private EnemyMeleeAnimation _enemyMeleeAnimation;
     [SerializeField] private Health _health;
     [SerializeField] private int _experienceReward = 10;
@@ -26,26 +27,43 @@ public class Enemy : MonoBehaviour
     {
         _health.Died += HandleDeath;
 
-        if (_enemyMeleeAttack != null && _enemyMeleeAnimation != null)
+        if (_enemyMeleeAnimation == null)
+            return;
+
+        if (_enemyMeleeAttack != null)
             _enemyMeleeAttack.TargetAttacked += _enemyMeleeAnimation.PlayAttack;
+
+        if (_enemyRangedAttack != null)
+            _enemyRangedAttack.TargetAttacked += _enemyMeleeAnimation.PlayAttack;
     }
 
     private void OnDisable()
     {
         _health.Died -= HandleDeath;
 
-        if (_enemyMeleeAttack != null && _enemyMeleeAnimation != null)
-            _enemyMeleeAttack.TargetAttacked -= _enemyMeleeAnimation.PlayAttack;
+        if (_enemyMeleeAnimation != null)
+        {
+            if (_enemyMeleeAttack != null)
+                _enemyMeleeAttack.TargetAttacked -= _enemyMeleeAnimation.PlayAttack;
+
+            if (_enemyRangedAttack != null)
+                _enemyRangedAttack.TargetAttacked -= _enemyMeleeAnimation.PlayAttack;
+        }
 
         _isSpawned = false;
     }
 
     public void Initialize(Player player, EnemyPool enemyPool)
     {
-        Initialize(player, enemyPool, null);
+        Initialize(player, enemyPool, null, null);
     }
 
     public void Initialize(Player player, EnemyPool enemyPool, EnemyWaveScale scale)
+    {
+        Initialize(player, enemyPool, scale, null);
+    }
+
+    public void Initialize(Player player, EnemyPool enemyPool, EnemyWaveScale scale, EnemyProjectilePool projectilePool)
     {
         _player = player;
         _enemyPool = enemyPool;
@@ -55,14 +73,28 @@ public class Enemy : MonoBehaviour
 
         _currentExperienceReward = Mathf.Max(1, Mathf.RoundToInt(_experienceReward * effectiveScale.Experience));
 
+        Health targetHealth = _player.GetComponent<Health>();
+
         _health.ApplyMaxHealthMultiplier(effectiveScale.Health);
         _health.Restore();
         _enemyMover.ApplySpeedMultiplier(effectiveScale.Speed);
-        _enemyMeleeAttack.ApplyDamageMultiplier(effectiveScale.Damage);
-        _enemyMeleeAttack.ApplyAttackSpeedMultiplier(effectiveScale.AttackSpeed);
+
+        if (_enemyMeleeAttack != null)
+        {
+            _enemyMeleeAttack.ApplyDamageMultiplier(effectiveScale.Damage);
+            _enemyMeleeAttack.ApplyAttackSpeedMultiplier(effectiveScale.AttackSpeed);
+            _enemyMeleeAttack.SetTarget(targetHealth);
+        }
+
+        if (_enemyRangedAttack != null)
+        {
+            _enemyRangedAttack.SetProjectilePool(projectilePool);
+            _enemyRangedAttack.ApplyDamageMultiplier(effectiveScale.Damage);
+            _enemyRangedAttack.ApplyAttackSpeedMultiplier(effectiveScale.AttackSpeed);
+            _enemyRangedAttack.SetTarget(targetHealth);
+        }
 
         _enemyMover.SetTarget(_player);
-        _enemyMeleeAttack.SetTarget(_player.GetComponent<Health>());
         IgnorePlayerCollisions();
     }
 

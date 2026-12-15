@@ -31,8 +31,10 @@ public class Waves : MonoBehaviour
     private EnemyTracker _tracker;
     private StrayEnemyGuard _guard;
 
+    private readonly Queue<EnemyArchetype> _spawnOrder = new();
+    private readonly List<EnemyArchetype> _spawnBuffer = new();
+
     private WavePhase _phase;
-    private int _enemiesToSpawn;
     private float _lastSpawnTime;
     private float _pauseStartedAt;
     private EnemyWaveScale _currentScale;
@@ -97,8 +99,7 @@ public class Waves : MonoBehaviour
     private void Start()
     {
         _currentWave = 1;
-        _currentScale = _progression.GetScale(_currentWave);
-        _enemiesToSpawn = _rules.CountForWave(_currentWave);
+        PrepareWave(_currentWave);
         _phase = WavePhase.Spawning;
         _lastSpawnTime = Time.time - _waveBalance.SpawnInterval;
     }
@@ -143,11 +144,12 @@ public class Waves : MonoBehaviour
 
     private void TickSpawning()
     {
-        if (_enemiesToSpawn > 0)
+        if (_spawnOrder.Count > 0)
         {
             if (Time.time >= _lastSpawnTime + _waveBalance.SpawnInterval)
             {
-                Enemy enemy = _spawner.SpawnRegular(_currentScale);
+                EnemyArchetype archetype = _spawnOrder.Dequeue();
+                Enemy enemy = _spawner.SpawnRegular(archetype, _currentScale);
 
                 if (enemy == null)
                 {
@@ -156,7 +158,6 @@ public class Waves : MonoBehaviour
                 }
 
                 _tracker.Track(enemy);
-                _enemiesToSpawn--;
                 _lastSpawnTime = Time.time;
             }
 
@@ -164,6 +165,16 @@ public class Waves : MonoBehaviour
         }
 
         _phase = WavePhase.WaitingForEnemies;
+    }
+
+    private void PrepareWave(int wave)
+    {
+        _currentScale = _progression.GetScale(wave);
+        _progression.GetComposition(wave).BuildSpawnOrder(_rules.CountForWave(wave), _spawnBuffer);
+        _spawnOrder.Clear();
+
+        foreach (EnemyArchetype archetype in _spawnBuffer)
+            _spawnOrder.Enqueue(archetype);
     }
 
     private void TickWaitingForEnemies()
@@ -190,8 +201,7 @@ public class Waves : MonoBehaviour
             return;
 
         _currentWave++;
-        _currentScale = _progression.GetScale(_currentWave);
-        _enemiesToSpawn = _rules.CountForWave(_currentWave);
+        PrepareWave(_currentWave);
         _phase = WavePhase.Spawning;
     }
 
