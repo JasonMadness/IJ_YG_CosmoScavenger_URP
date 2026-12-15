@@ -82,8 +82,9 @@ public sealed class RunResultsPresenter : MonoBehaviour
             Time.timeScale = PausedTimeScale;
 
         int kills = _waves != null ? _waves.Kills : 0;
+        int eliteKills = _waves != null ? _waves.EliteKills : 0;
         int completedWaves = _waves != null ? _waves.CompletedWaves : 0;
-        RunReward reward = RunRewardCalculator.Calculate(kills, completedWaves, victory, _rewardSettings);
+        RunReward reward = RunRewardCalculator.Calculate(kills, completedWaves, eliteKills, victory, _rewardSettings);
 
         MetaProgression progression = MetaProgression.Instance;
         ApplyReward(progression, victory, reward);
@@ -125,6 +126,8 @@ public sealed class RunResultsPresenter : MonoBehaviour
 
         return "Убийства: " + reward.Kills + " × " + _rewardSettings.ExperiencePerKill
                + " = +" + reward.ExperienceForKills + "\n"
+               + "Элиты: " + reward.EliteKills + " × " + _rewardSettings.ExperiencePerElite
+               + " = +" + reward.ExperienceForElites + "\n"
                + "Пройдено волн: " + reward.CompletedWaves + " × " + _rewardSettings.ExperiencePerWave
                + " = +" + reward.ExperienceForWaves + "\n"
                + "Бонус за победу: " + victoryLine + "\n"

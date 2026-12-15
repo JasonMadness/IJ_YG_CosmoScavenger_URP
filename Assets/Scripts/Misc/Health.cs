@@ -53,6 +53,11 @@ public class Health : MonoBehaviour
         _damageResistance = Mathf.Clamp(_damageResistance + amount, 0f, MaxResistance);
     }
 
+    public void ResetDamageResistance()
+    {
+        _damageResistance = 0f;
+    }
+
     public void Restore()
     {
         _currentHealth = _maxHealth;

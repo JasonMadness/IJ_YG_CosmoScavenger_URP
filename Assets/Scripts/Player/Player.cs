@@ -41,9 +41,22 @@ public class Player : MonoBehaviour
 
     public float BaseAttackRadius => _enemyDetector.BaseRadius;
 
+    public WeaponDefinition CurrentWeapon => _playerShooter.CurrentWeapon;
+
+    public int Pierce => _playerShooter.Pierce;
+
+    public float CritChance => _playerShooter.CritChance;
+
+    public float CritDamageMultiplier => _playerShooter.CritDamageMultiplier;
+
     public Vector2 GetDamageRange(float extraDamagePercent = 0f)
     {
         return _playerShooter.GetDamageRange(extraDamagePercent);
+    }
+
+    public void EquipWeapon(WeaponDefinition definition)
+    {
+        _playerShooter.EquipWeapon(definition);
     }
 
     public void IncreaseDamage(float percent)
@@ -69,5 +82,15 @@ public class Player : MonoBehaviour
     public void IncreaseArmor(float amount)
     {
         _health.AddDamageResistance(amount);
+    }
+
+    public void AddPierce(int count)
+    {
+        _playerShooter.AddPierce(count);
+    }
+
+    public void IncreaseCritChance(float amount)
+    {
+        _playerShooter.IncreaseCritChance(amount);
     }
 }

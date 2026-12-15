@@ -135,6 +135,20 @@ public sealed class MetaProgression : MonoBehaviour
         NotifyChanged();
     }
 
+    public void ResetToBase()
+    {
+        _experience.Reset();
+        _storyLineIndex = 0;
+        _bonusDamage = 0f;
+        _bonusMoveSpeed = 0f;
+        _bonusAttackSpeed = 0f;
+        _bonusArmor = 0f;
+        _availableBonuses = 0;
+
+        NotifyChanged();
+        FlushSave();
+    }
+
     private void AddBonusValue(PermanentBonus bonus, float amount)
     {
         if (amount <= 0f || float.IsNaN(amount) || float.IsInfinity(amount))

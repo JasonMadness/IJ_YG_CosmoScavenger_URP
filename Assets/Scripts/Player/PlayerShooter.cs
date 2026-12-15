@@ -8,11 +8,28 @@ public class PlayerShooter : MonoBehaviour
     private Enemy _target;
     private bool _hasTarget;
 
+    public WeaponDefinition CurrentWeapon => _weapon.Definition;
+
+    public int Pierce => _weapon.Pierce;
+
+    public float CritChance => _weapon.CritChance;
+
+    public float CritDamageMultiplier => _weapon.CritDamageMultiplier;
+
+    public float CurrentShootDelay => _weapon.CurrentShootDelay;
+
+    public float MinShootDelay => _weapon.MinShootDelay;
+
     public void OnEnemyDetected(Enemy enemy)
     {
         _target = enemy;
         _hasTarget = enemy != null;
         _weapon.SetTarget(_target);
+    }
+
+    public void EquipWeapon(WeaponDefinition definition)
+    {
+        _weapon.SetDefinition(definition);
     }
 
     public void IncreaseDamage(float percent)
@@ -25,9 +42,15 @@ public class PlayerShooter : MonoBehaviour
         _weapon.IncreaseAttackSpeed(percent);
     }
 
-    public float CurrentShootDelay => _weapon.CurrentShootDelay;
+    public void AddPierce(int count)
+    {
+        _weapon.AddPierce(count);
+    }
 
-    public float MinShootDelay => _weapon.MinShootDelay;
+    public void IncreaseCritChance(float amount)
+    {
+        _weapon.AddCritChance(amount);
+    }
 
     public Vector2 GetDamageRange(float extraDamagePercent = 0f)
     {

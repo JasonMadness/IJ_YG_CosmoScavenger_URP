@@ -6,15 +6,16 @@ using System;
 /// </summary>
 public sealed class LevelTrack
 {
+    private readonly int _initialLevel;
+    private readonly int _baseRequirement;
     private readonly int _requirementIncrease;
 
     public LevelTrack(int initialLevel, int baseRequirement, int requirementIncrease)
     {
+        _initialLevel = Math.Max(1, initialLevel);
+        _baseRequirement = Math.Max(1, baseRequirement);
         _requirementIncrease = Math.Max(0, requirementIncrease);
-
-        Level = Math.Max(1, initialLevel);
-        RequiredExperience = Math.Max(1, baseRequirement);
-        CurrentExperience = 0;
+        Reset();
     }
 
     public int Level { get; private set; }
@@ -46,6 +47,16 @@ public sealed class LevelTrack
             RequiredExperience += _requirementIncrease;
             LevelIncreased?.Invoke();
         }
+    }
+
+    /// <summary>
+    /// Сбрасывает прогресс к базовому состоянию.
+    /// </summary>
+    public void Reset()
+    {
+        Level = _initialLevel;
+        RequiredExperience = _baseRequirement;
+        CurrentExperience = 0;
     }
 
     /// <summary>
