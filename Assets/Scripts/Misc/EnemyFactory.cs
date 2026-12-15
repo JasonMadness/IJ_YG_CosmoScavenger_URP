@@ -14,6 +14,11 @@ public class EnemyFactory : MonoBehaviour
 
     public Enemy Create(EnemyArchetype archetype, EnemyWaveScale scale)
     {
+        return Create(archetype, scale, EnemyEliteKind.None);
+    }
+
+    public Enemy Create(EnemyArchetype archetype, EnemyWaveScale scale, EnemyEliteKind eliteKind)
+    {
         EnemyPool pool = GetPool(archetype);
 
         if (pool == null)
@@ -23,7 +28,7 @@ public class EnemyFactory : MonoBehaviour
         }
 
         Enemy enemy = pool.Get();
-        enemy.Initialize(_player, pool, scale, _enemyProjectilePool);
+        enemy.Initialize(_player, pool, scale, _enemyProjectilePool, eliteKind);
         return enemy;
     }
 

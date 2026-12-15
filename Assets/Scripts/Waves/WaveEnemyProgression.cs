@@ -88,6 +88,8 @@ public sealed class WaveEnemyProgression
     [SerializeField] private float _bossSpeedMultiplier = 1.1f;
     [SerializeField] private float _bossExperienceMultiplier = 10f;
 
+    [SerializeField] private float[] _eliteChanceByWave = { 0f, 0.10f, 0.12f, 0.15f, 0.18f };
+
     public int FinalWave => _waves != null && _waves.Length > 0 ? _waves.Length : DefaultFinalWave;
 
     public EnemyWaveScale GetScale(int wave)
@@ -108,6 +110,14 @@ public sealed class WaveEnemyProgression
         WaveEnemyData data = _waves[wave - 1];
 
         return data == null ? WaveEnemyComposition.Default : data.Composition;
+    }
+
+    public float GetEliteChance(int wave)
+    {
+        if (_eliteChanceByWave == null || wave < 1 || wave > _eliteChanceByWave.Length)
+            return 0f;
+
+        return Mathf.Clamp01(_eliteChanceByWave[wave - 1]);
     }
 
     public EnemyWaveScale GetBossScale()

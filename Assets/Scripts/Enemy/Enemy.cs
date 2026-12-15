@@ -2,6 +2,9 @@ using UnityEngine;
 
 public class Enemy : MonoBehaviour
 {
+    private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+    private static readonly int ColorId = Shader.PropertyToID("_Color");
+
     [SerializeField] private EnemyMover _enemyMover;
     [SerializeField] private EnemyMeleeAttack _enemyMeleeAttack;
     [SerializeField] private EnemyRangedAttack _enemyRangedAttack;
@@ -11,16 +14,29 @@ public class Enemy : MonoBehaviour
 
     private int _currentExperienceReward;
     private Player _player;
+    private Health _playerHealth;
     private EnemyPool _enemyPool;
     private Collider[] _colliders;
     private Collider[] _playerColliders;
+    private Renderer[] _renderers;
+    private MaterialPropertyBlock _materialBlock;
+    private Vector3 _baseScale;
+    private EnemyEliteKind _eliteKind;
+    private float _explosionDamage;
     private bool _isSpawned;
 
     public bool IsTargetable => _isSpawned && _health.CurrentHealth > 0;
 
+    public bool IsElite => _eliteKind != EnemyEliteKind.None;
+
+    public EnemyEliteKind EliteKind => _eliteKind;
+
     private void Awake()
     {
         _colliders = GetComponentsInChildren<Collider>(true);
+        _renderers = GetComponentsInChildren<Renderer>(true);
+        _materialBlock = new MaterialPropertyBlock();
+        _baseScale = transform.localScale;
     }
 
     private void OnEnable()
@@ -55,35 +71,53 @@ public class Enemy : MonoBehaviour
 
     public void Initialize(Player player, EnemyPool enemyPool)
     {
-        Initialize(player, enemyPool, null, null);
+        Initialize(player, enemyPool, null, null, EnemyEliteKind.None);
     }
 
     public void Initialize(Player player, EnemyPool enemyPool, EnemyWaveScale scale)
     {
-        Initialize(player, enemyPool, scale, null);
+        Initialize(player, enemyPool, scale, null, EnemyEliteKind.None);
     }
 
     public void Initialize(Player player, EnemyPool enemyPool, EnemyWaveScale scale, EnemyProjectilePool projectilePool)
     {
+        Initialize(player, enemyPool, scale, projectilePool, EnemyEliteKind.None);
+    }
+
+    public void Initialize(
+        Player player,
+        EnemyPool enemyPool,
+        EnemyWaveScale scale,
+        EnemyProjectilePool projectilePool,
+        EnemyEliteKind eliteKind)
+    {
         _player = player;
         _enemyPool = enemyPool;
         _isSpawned = false;
+        _eliteKind = eliteKind;
 
-        EnemyWaveScale effectiveScale = scale ?? EnemyWaveScale.Neutral;
+        EnemyWaveScale effectiveScale = EliteRules.ScaleFor(scale ?? EnemyWaveScale.Neutral, eliteKind);
+        _explosionDamage = EliteRules.ExplosionDamage * effectiveScale.Damage;
 
         _currentExperienceReward = Mathf.Max(1, Mathf.RoundToInt(_experienceReward * effectiveScale.Experience));
 
-        Health targetHealth = _player.GetComponent<Health>();
+        _playerHealth = _player.GetComponent<Health>();
 
+        _health.ResetDamageResistance();
         _health.ApplyMaxHealthMultiplier(effectiveScale.Health);
         _health.Restore();
         _enemyMover.ApplySpeedMultiplier(effectiveScale.Speed);
+
+        if (eliteKind == EnemyEliteKind.Shielded)
+            _health.AddDamageResistance(EliteRules.ShieldDamageResistance);
+
+        ApplyEliteVisuals(eliteKind);
 
         if (_enemyMeleeAttack != null)
         {
             _enemyMeleeAttack.ApplyDamageMultiplier(effectiveScale.Damage);
             _enemyMeleeAttack.ApplyAttackSpeedMultiplier(effectiveScale.AttackSpeed);
-            _enemyMeleeAttack.SetTarget(targetHealth);
+            _enemyMeleeAttack.SetTarget(_playerHealth);
         }
 
         if (_enemyRangedAttack != null)
@@ -91,7 +125,7 @@ public class Enemy : MonoBehaviour
             _enemyRangedAttack.SetProjectilePool(projectilePool);
             _enemyRangedAttack.ApplyDamageMultiplier(effectiveScale.Damage);
             _enemyRangedAttack.ApplyAttackSpeedMultiplier(effectiveScale.AttackSpeed);
-            _enemyRangedAttack.SetTarget(targetHealth);
+            _enemyRangedAttack.SetTarget(_playerHealth);
         }
 
         _enemyMover.SetTarget(_player);
@@ -145,6 +179,37 @@ public class Enemy : MonoBehaviour
         return new Vector3(transform.position.x, topY + 0.25f, transform.position.z);
     }
 
+    private void ApplyEliteVisuals(EnemyEliteKind eliteKind)
+    {
+        transform.localScale = eliteKind == EnemyEliteKind.None
+            ? _baseScale
+            : _baseScale * EliteRules.VisualScaleMultiplier;
+
+        if (_renderers == null)
+            return;
+
+        if (eliteKind == EnemyEliteKind.None)
+        {
+            for (int i = 0; i < _renderers.Length; i++)
+            {
+                if (_renderers[i] != null)
+                    _renderers[i].SetPropertyBlock(null);
+            }
+
+            return;
+        }
+
+        Color color = EliteRules.GetColor(eliteKind);
+        _materialBlock.SetColor(BaseColorId, color);
+        _materialBlock.SetColor(ColorId, color);
+
+        for (int i = 0; i < _renderers.Length; i++)
+        {
+            if (_renderers[i] != null)
+                _renderers[i].SetPropertyBlock(_materialBlock);
+        }
+    }
+
     private void IgnorePlayerCollisions()
     {
         if (_playerColliders == null)
@@ -159,6 +224,9 @@ public class Enemy : MonoBehaviour
 
     private void HandleDeath()
     {
+        if (_eliteKind == EnemyEliteKind.Explosive && _playerHealth != null)
+            SpawnExplosion();
+
         // Босс спавнится не из пула, поэтому ссылки могут не быть.
         // Падение здесь остановило бы весь список подписчиков Died,
         // и учёт волн не получил бы событие смерти.
@@ -169,5 +237,18 @@ public class Enemy : MonoBehaviour
             _enemyPool.Release(this);
         else
             Destroy(gameObject);
+    }
+
+    private void SpawnExplosion()
+    {
+        float feetY = transform.position.y - GetPivotToFeet();
+        Vector3 explosionPosition = new Vector3(transform.position.x, feetY, transform.position.z);
+
+        EliteExplosion.Spawn(
+            explosionPosition,
+            EliteRules.ExplosionRadius,
+            _explosionDamage,
+            EliteRules.ExplosionDelay,
+            _playerHealth);
     }
 }
