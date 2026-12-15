@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a557ea5abb742b4b4b494f7b155e197, type: 3}
+  m_Name: MachineGun
+  m_EditorClassIdentifier: 
+  _title: "\u041f\u0443\u043b\u0435\u043c\u0451\u0442"
+  _minDamage: 1
+  _maxDamage: 2
+  _shootDelay: 0.22
+  _projectileSpeed: 14.0
+  _projectileCount: 1
+  _spreadAngle: 8.0
+  _pierce: 0
+  _modelPrefab: {fileID: 6676923874329628591, guid: 161f6eccfb085e1478eb905024b81670, type: 3}
+  _modelLocalPosition: {x: 0.0, y: 0.0, z: 0.0}
+  _modelLocalEuler: {x: 0.0, y: 0.0, z: 0.0}
+  _modelScale: 0.7
+  _muzzleLocalPosition: {x: -0.36, y: 0.09, z: 0.0}
