@@ -33,6 +33,8 @@ public class Waves : MonoBehaviour
 
     private readonly Queue<EnemyArchetype> _spawnOrder = new();
     private readonly List<EnemyArchetype> _spawnBuffer = new();
+    private readonly Queue<EnemyEliteKind> _eliteOrder = new();
+    private readonly List<EnemyEliteKind> _eliteBuffer = new();
 
     private WavePhase _phase;
     private float _lastSpawnTime;
@@ -61,6 +63,8 @@ public class Waves : MonoBehaviour
     public IReadOnlyList<Enemy> LivingEnemies => _tracker.Living;
 
     public int Kills => _stats.Kills;
+
+    public int EliteKills => _stats.EliteKills;
 
     public int CompletedWaves => _stats.CompletedWaves;
 
@@ -149,7 +153,8 @@ public class Waves : MonoBehaviour
             if (Time.time >= _lastSpawnTime + _waveBalance.SpawnInterval)
             {
                 EnemyArchetype archetype = _spawnOrder.Dequeue();
-                Enemy enemy = _spawner.SpawnRegular(archetype, _currentScale);
+                EnemyEliteKind eliteKind = _eliteOrder.Count > 0 ? _eliteOrder.Dequeue() : EnemyEliteKind.None;
+                Enemy enemy = _spawner.SpawnRegular(archetype, _currentScale, eliteKind);
 
                 if (enemy == null)
                 {
@@ -175,6 +180,53 @@ public class Waves : MonoBehaviour
 
         foreach (EnemyArchetype archetype in _spawnBuffer)
             _spawnOrder.Enqueue(archetype);
+
+        BuildEliteSchedule(wave, _spawnOrder.Count);
+    }
+
+    private void BuildEliteSchedule(int wave, int total)
+    {
+        _eliteOrder.Clear();
+        _eliteBuffer.Clear();
+
+        float chance = _progression.GetEliteChance(wave);
+
+        if (total <= 0 || chance <= 0f)
+        {
+            for (int i = 0; i < total; i++)
+                _eliteBuffer.Add(EnemyEliteKind.None);
+        }
+        else
+        {
+            bool hasElite = false;
+
+            for (int i = 0; i < total; i++)
+            {
+                if (UnityEngine.Random.value < chance)
+                {
+                    _eliteBuffer.Add(RollEliteKind());
+                    hasElite = true;
+                }
+                else
+                {
+                    _eliteBuffer.Add(EnemyEliteKind.None);
+                }
+            }
+
+            if (!hasElite)
+            {
+                int index = UnityEngine.Random.Range(0, total);
+                _eliteBuffer[index] = RollEliteKind();
+            }
+        }
+
+        foreach (EnemyEliteKind kind in _eliteBuffer)
+            _eliteOrder.Enqueue(kind);
+    }
+
+    private static EnemyEliteKind RollEliteKind()
+    {
+        return UnityEngine.Random.value < 0.5f ? EnemyEliteKind.Shielded : EnemyEliteKind.Explosive;
     }
 
     private void TickWaitingForEnemies()
@@ -231,6 +283,9 @@ public class Waves : MonoBehaviour
     private void HandleEnemyDied(Enemy enemy)
     {
         _stats.RegisterKill();
+
+        if (enemy != null && enemy.IsElite)
+            _stats.RegisterEliteKill();
     }
 
     private void HandleGameEnded(bool victory)

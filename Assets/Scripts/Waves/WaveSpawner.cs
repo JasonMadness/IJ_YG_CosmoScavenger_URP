@@ -19,7 +19,7 @@ public sealed class WaveSpawner
         _ground = ground;
     }
 
-    public Enemy SpawnRegular(EnemyArchetype archetype, EnemyWaveScale scale)
+    public Enemy SpawnRegular(EnemyArchetype archetype, EnemyWaveScale scale, EnemyEliteKind eliteKind = EnemyEliteKind.None)
     {
         if (_enemyFactory == null)
         {
@@ -27,7 +27,7 @@ public sealed class WaveSpawner
             return null;
         }
 
-        Enemy enemy = _enemyFactory.Create(archetype, scale);
+        Enemy enemy = _enemyFactory.Create(archetype, scale, eliteKind);
 
         if (enemy == null)
             return null;
