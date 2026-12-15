@@ -12,5 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e9dbc5ce1fd44f9daa1a5e64b3a4dabb, type: 3}
   m_Name: AttackRadiusUpgrade
   m_EditorClassIdentifier: 
+  _rarity: 0
   _title: "\u0423\u0432\u0435\u043B\u0438\u0447\u0435\u043D\u0438\u0435 \u0440\u0430\u0434\u0438\u0443\u0441\u0430 \u0430\u0442\u0430\u043A\u0438"
   _radiusPercent: 0.01

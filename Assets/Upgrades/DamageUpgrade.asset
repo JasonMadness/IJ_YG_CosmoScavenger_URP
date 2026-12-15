@@ -12,5 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 33da7f01c9ca579458258f7602d48127, type: 3}
   m_Name: DamageUpgrade
   m_EditorClassIdentifier: 
+  _rarity: 0
   _title: "\u0423\u0432\u0435\u043B\u0438\u0447\u0435\u043D\u0438\u0435 \u0443\u0440\u043E\u043D\u0430"
   _damagePercent: 0.05

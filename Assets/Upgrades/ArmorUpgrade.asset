@@ -12,5 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ede39dddb60180e45aa64e6b81a3493b, type: 3}
   m_Name: ArmorUpgrade
   m_EditorClassIdentifier: 
+  _rarity: 0
   _title: "\u0423\u0432\u0435\u043B\u0438\u0447\u0435\u043D\u0438\u0435 \u0431\u0440\u043E\u043D\u0438"
   _armorAmount: 0.1

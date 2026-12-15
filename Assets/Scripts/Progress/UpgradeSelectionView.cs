@@ -9,12 +9,29 @@ public class UpgradeSelectionView : MonoBehaviour
     [SerializeField] private GameObject _panel;
     [SerializeField] private Button[] _optionButtons;
     [SerializeField] private Text[] _optionLabels;
+    [SerializeField] private Button _rerollButton;
+    [SerializeField] private Text _rerollLabel;
+    [SerializeField] private RewardedAdService _rewardedAds;
+
+    [Header("Веса редкости")]
+    [SerializeField] private float _commonWeight = 70f;
+    [SerializeField] private float _rareWeight = 25f;
+    [SerializeField] private float _epicWeight = 5f;
+
+    [Header("Множители весов после реролла")]
+    [SerializeField] private float _rerollCommonMultiplier = 0.8f;
+    [SerializeField] private float _rerollNonCommonMultiplier = 1.25f;
 
     public event System.Action PauseNeeded;
     public event System.Action ResumeNeeded;
 
     private readonly List<PlayerUpgrade> _options = new();
     private int _pendingSelections;
+    private bool _weaponSelectionOffered;
+    private bool _weaponSelection;
+    private bool _rerollUsed;
+    private bool _rerollInProgress;
+    private bool _hasHiddenAlternatives;
 
     private void Awake()
     {
@@ -23,6 +40,9 @@ public class UpgradeSelectionView : MonoBehaviour
             int index = i;
             _optionButtons[i].onClick.AddListener(() => Select(index));
         }
+
+        if (_rerollButton != null)
+            _rerollButton.onClick.AddListener(RequestReroll);
 
         _panel.SetActive(false);
     }
@@ -43,43 +63,197 @@ public class UpgradeSelectionView : MonoBehaviour
     public void Hide()
     {
         _pendingSelections = 0;
+        _rerollUsed = false;
+        _rerollInProgress = false;
+        _hasHiddenAlternatives = false;
         _panel.SetActive(false);
+        UpdateRerollButton();
     }
 
     private void ShowOptions()
     {
-        FillOptions();
+        _rerollUsed = false;
+        _rerollInProgress = false;
 
-        for (int i = 0; i < _optionButtons.Length; i++)
-        {
-            bool hasOption = i < _options.Count;
-            _optionButtons[i].gameObject.SetActive(hasOption);
+        // Выбор оружия предлагается один раз — на первом левелапе забега (1 → 2 уровень).
+        _weaponSelection = !_weaponSelectionOffered;
+        _weaponSelectionOffered = true;
 
-            if (hasOption)
-                _optionLabels[i].text = _options[i].Title + "\n" + _options[i].GetDescription(_player);
-        }
+        FillOptions(applyRerollBonus: false);
+        ApplyOptionsToUi();
+        UpdateRerollButton();
 
         _panel.SetActive(true);
         PauseNeeded?.Invoke();
     }
 
-    private void FillOptions()
+    private void ApplyOptionsToUi()
+    {
+        for (int i = 0; i < _optionButtons.Length; i++)
+        {
+            bool hasOption = i < _options.Count;
+            _optionButtons[i].gameObject.SetActive(hasOption);
+
+            if (!hasOption)
+                continue;
+
+            PlayerUpgrade upgrade = _options[i];
+            string rarityColor = UpgradeRarityInfo.GetColorHex(upgrade.Rarity);
+            string rarityTitle = UpgradeRarityInfo.GetTitle(upgrade.Rarity);
+
+            Image background = _optionButtons[i].image;
+            if (background != null)
+                background.color = UpgradeRarityInfo.GetCardColor(upgrade.Rarity);
+
+            _optionLabels[i].text =
+                $"{upgrade.Title}\n" +
+                $"<size=20><color={rarityColor}><b>{rarityTitle}</b></color></size>\n" +
+                upgrade.GetDescription(_player);
+        }
+    }
+
+    private void FillOptions(bool applyRerollBonus)
     {
         _options.Clear();
 
-        List<PlayerUpgrade> available = new(_catalog.Upgrades);
+        List<PlayerUpgrade> available = new();
+
+        foreach (PlayerUpgrade upgrade in _catalog.Upgrades)
+        {
+            if (upgrade == null || !upgrade.IsAvailable(_player))
+                continue;
+
+            // На первом выборе показываются только оружия, отличные от текущего (базового бластера).
+            if ((upgrade is WeaponUpgrade) != _weaponSelection)
+                continue;
+
+            available.Add(upgrade);
+        }
+
         int count = Mathf.Min(_optionButtons.Length, available.Count);
+        _hasHiddenAlternatives = available.Count > count;
 
         for (int i = 0; i < count; i++)
         {
-            int index = Random.Range(0, available.Count);
+            int index = PickWeightedIndex(available, applyRerollBonus);
             _options.Add(available[index]);
             available.RemoveAt(index);
         }
     }
 
+    private int PickWeightedIndex(List<PlayerUpgrade> available, bool applyRerollBonus)
+    {
+        float totalWeight = 0f;
+
+        for (int i = 0; i < available.Count; i++)
+            totalWeight += GetWeight(available[i], applyRerollBonus);
+
+        if (totalWeight <= 0f)
+            return Random.Range(0, available.Count);
+
+        float roll = Random.value * totalWeight;
+
+        for (int i = 0; i < available.Count; i++)
+        {
+            roll -= GetWeight(available[i], applyRerollBonus);
+
+            if (roll <= 0f)
+                return i;
+        }
+
+        return available.Count - 1;
+    }
+
+    private float GetWeight(PlayerUpgrade upgrade, bool applyRerollBonus)
+    {
+        float weight;
+
+        switch (upgrade.Rarity)
+        {
+            case UpgradeRarity.Rare:
+                weight = _rareWeight;
+                break;
+            case UpgradeRarity.Epic:
+                weight = _epicWeight;
+                break;
+            default:
+                weight = _commonWeight;
+                break;
+        }
+
+        weight = Mathf.Max(0f, weight);
+
+        if (!applyRerollBonus)
+            return weight;
+
+        float multiplier = upgrade.Rarity == UpgradeRarity.Common
+            ? _rerollCommonMultiplier
+            : _rerollNonCommonMultiplier;
+
+        return weight * Mathf.Max(0f, multiplier);
+    }
+
+    private void RequestReroll()
+    {
+        if (!CanReroll())
+            return;
+
+        _rerollInProgress = true;
+        UpdateRerollButton();
+        _rewardedAds.ShowRewarded(RewardedAdService.UpgradeRerollPlacement, OnRerollAdCompleted);
+    }
+
+    private void OnRerollAdCompleted(bool success)
+    {
+        _rerollInProgress = false;
+
+        if (!success || !_panel.activeSelf || _pendingSelections <= 0)
+        {
+            UpdateRerollButton();
+            return;
+        }
+
+        _rerollUsed = true;
+        FillOptions(applyRerollBonus: true);
+        ApplyOptionsToUi();
+        UpdateRerollButton();
+    }
+
+    private bool CanReroll()
+    {
+        return _rewardedAds != null
+            && _hasHiddenAlternatives
+            && !_rerollUsed
+            && !_rerollInProgress;
+    }
+
+    private void UpdateRerollButton()
+    {
+        if (_rerollButton == null)
+            return;
+
+        _rerollButton.interactable = CanReroll();
+
+        if (_rerollLabel == null)
+            return;
+
+        if (_rerollInProgress)
+            _rerollLabel.text = "Загрузка рекламы...";
+        else if (_rerollUsed)
+            _rerollLabel.text = "Реролл использован";
+        else if (_rewardedAds == null)
+            _rerollLabel.text = "Реклама недоступна";
+        else if (!_hasHiddenAlternatives)
+            _rerollLabel.text = "Других вариантов нет";
+        else
+            _rerollLabel.text = "Реролл за рекламу";
+    }
+
     private void Select(int index)
     {
+        if (_rerollInProgress)
+            return;
+
         if (index < 0 || index >= _options.Count)
             return;
 
