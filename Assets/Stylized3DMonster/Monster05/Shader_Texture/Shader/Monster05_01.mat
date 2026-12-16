@@ -163,8 +163,8 @@ Material:
     - _Metallic: 0.109
     - _MetallicStrength: 0.501
     - _OcclusionStrength: 1
-    - _OutlineWidth: 0.01
-    - _OutlineZBias: 0.00379
+    - _OutlineWidth: 0
+    - _OutlineZBias: 0
     - _Parallax: 0.005
     - _QueueControl: 0
     - _QueueOffset: 0
