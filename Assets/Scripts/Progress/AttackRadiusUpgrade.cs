@@ -4,7 +4,7 @@ using UnityEngine;
 [CreateAssetMenu(fileName = "AttackRadiusUpgrade", menuName = "Progress/Upgrades/AttackRadius")]
 public class AttackRadiusUpgrade : PlayerUpgrade
 {
-    [SerializeField] private float _radiusPercent = 0.01f;
+    [SerializeField] private float _radiusPercent = 0.02f;
 
     public override string GetDescription(Player player)
     {

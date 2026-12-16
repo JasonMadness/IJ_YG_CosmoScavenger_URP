@@ -15,7 +15,7 @@ MonoBehaviour:
   _title: "\u0412\u0438\u043d\u0442\u043e\u0432\u043a\u0430"
   _minDamage: 9
   _maxDamage: 15
-  _shootDelay: 1.5
+  _shootDelay: 2.0
   _projectileSpeed: 18.0
   _projectileCount: 1
   _spreadAngle: 0.0
