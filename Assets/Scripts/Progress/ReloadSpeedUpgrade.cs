@@ -4,7 +4,7 @@ using UnityEngine;
 [CreateAssetMenu(fileName = "ReloadSpeedUpgrade", menuName = "Progress/Upgrades/ReloadSpeed")]
 public class ReloadSpeedUpgrade : PlayerUpgrade
 {
-    [SerializeField] private float _reloadSpeedPercent = 0.1f;
+    [SerializeField] private float _reloadSpeedPercent = 0.05f;
 
     public override string GetDescription(Player player)
     {

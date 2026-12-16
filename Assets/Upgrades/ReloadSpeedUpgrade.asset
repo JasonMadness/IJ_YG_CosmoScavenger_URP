@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _rarity: 0
   _title: "Ускорение перезарядки"
-  _reloadSpeedPercent: 0.1
+  _reloadSpeedPercent: 0.05
