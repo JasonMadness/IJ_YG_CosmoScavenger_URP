@@ -10,6 +10,9 @@ public sealed class PermanentBonusApplier : MonoBehaviour
     private float _appliedMoveSpeed;
     private float _appliedAttackSpeed;
     private float _appliedArmor;
+    private float _appliedHealth;
+    private float _appliedDodge;
+    private bool _started;
 
     private void OnEnable()
     {
@@ -22,7 +25,18 @@ public sealed class PermanentBonusApplier : MonoBehaviour
         }
 
         _progression.Changed += OnProgressionChanged;
-        Apply(_progression);
+
+        // Первое применение ждёт Start: Health.Awake должен успеть запомнить базовое здоровье.
+        if (_started)
+            Apply(_progression);
+    }
+
+    private void Start()
+    {
+        _started = true;
+
+        if (_progression != null)
+            Apply(_progression);
     }
 
     private void OnDisable()
@@ -81,6 +95,20 @@ public sealed class PermanentBonusApplier : MonoBehaviour
             _player.IncreaseArmor(armorDelta);
             _appliedArmor = progression.BonusArmor;
         }
+
+        float healthPercent = IncreasePercent(_appliedHealth, progression.BonusHealth);
+        if (healthPercent != 0f)
+        {
+            _player.IncreaseMaxHealth(healthPercent);
+            _appliedHealth = progression.BonusHealth;
+        }
+
+        float dodgeDelta = progression.BonusDodge - _appliedDodge;
+        if (dodgeDelta != 0f)
+        {
+            _player.IncreaseDodgeChance(dodgeDelta);
+            _appliedDodge = progression.BonusDodge;
+        }
     }
 
     private void ResetAppliedBonuses()
@@ -90,6 +118,8 @@ public sealed class PermanentBonusApplier : MonoBehaviour
         _appliedMoveSpeed = 0f;
         _appliedAttackSpeed = 0f;
         _appliedArmor = 0f;
+        _appliedHealth = 0f;
+        _appliedDodge = 0f;
     }
 
     private static float IncreasePercent(float applied, float total)

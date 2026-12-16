@@ -7,6 +7,7 @@ public sealed class MetaProgression : MonoBehaviour
     private const int BaseExperienceRequirement = 100;
     private const int RequirementIncrease = 50;
     private const float SaveDelay = 1f;
+    private const int CurrentSaveVersion = 3;
 
     [SerializeField] private int _storyLineIndex;
     [SerializeField] private int _storyLineCount = 5;
@@ -14,6 +15,9 @@ public sealed class MetaProgression : MonoBehaviour
     [SerializeField] private float _bonusMoveSpeed;
     [SerializeField] private float _bonusAttackSpeed;
     [SerializeField] private float _bonusArmor;
+    [SerializeField] private float _bonusHealth;
+    [SerializeField] private float _bonusDodge;
+    [SerializeField] private float _bonusRunExperience;
     [SerializeField] private int _availableBonuses;
 
     private readonly MetaProgressionStore _store = new MetaProgressionStore();
@@ -43,6 +47,12 @@ public sealed class MetaProgression : MonoBehaviour
     public float BonusAttackSpeed => _bonusAttackSpeed;
 
     public float BonusArmor => _bonusArmor;
+
+    public float BonusHealth => _bonusHealth;
+
+    public float BonusDodge => _bonusDodge;
+
+    public float BonusRunExperience => _bonusRunExperience;
 
     public int AvailableBonuses => _availableBonuses;
 
@@ -77,13 +87,35 @@ public sealed class MetaProgression : MonoBehaviour
         if (amount <= 0)
             return;
 
-        _experience.Add(amount);
+        int totalAmount = ApplyExperienceBonus(amount);
+
+        _experience.Add(totalAmount);
 
         // Награда за забег попадает и в баланс, который тратится в магазине.
-        long totalBonuses = (long)_availableBonuses + amount;
+        long totalBonuses = (long)_availableBonuses + totalAmount;
         _availableBonuses = totalBonuses > int.MaxValue ? int.MaxValue : (int)totalBonuses;
 
         NotifyChanged();
+    }
+
+    /// <summary>
+    /// Применяет перманентный бонус «Опыт за забег» к награде.
+    /// Округление вверх от половины, чтобы малые бонусы были заметны.
+    /// </summary>
+    private int ApplyExperienceBonus(int amount)
+    {
+        if (!(_bonusRunExperience > 0f))
+            return amount;
+
+        double scaled = amount * (1.0 + _bonusRunExperience);
+
+        if (double.IsNaN(scaled))
+            return amount;
+
+        if (scaled >= int.MaxValue)
+            return int.MaxValue;
+
+        return Mathf.Max(1, (int)Math.Floor(scaled + 0.5));
     }
 
     public float GetBonus(PermanentBonus bonus)
@@ -98,6 +130,12 @@ public sealed class MetaProgression : MonoBehaviour
                 return _bonusAttackSpeed;
             case PermanentBonus.Armor:
                 return _bonusArmor;
+            case PermanentBonus.Health:
+                return _bonusHealth;
+            case PermanentBonus.Dodge:
+                return _bonusDodge;
+            case PermanentBonus.RunExperience:
+                return _bonusRunExperience;
             default:
                 return 0f;
         }
@@ -143,6 +181,9 @@ public sealed class MetaProgression : MonoBehaviour
         _bonusMoveSpeed = 0f;
         _bonusAttackSpeed = 0f;
         _bonusArmor = 0f;
+        _bonusHealth = 0f;
+        _bonusDodge = 0f;
+        _bonusRunExperience = 0f;
         _availableBonuses = 0;
 
         NotifyChanged();
@@ -167,6 +208,15 @@ public sealed class MetaProgression : MonoBehaviour
                 break;
             case PermanentBonus.Armor:
                 _bonusArmor += amount;
+                break;
+            case PermanentBonus.Health:
+                _bonusHealth += amount;
+                break;
+            case PermanentBonus.Dodge:
+                _bonusDodge += amount;
+                break;
+            case PermanentBonus.RunExperience:
+                _bonusRunExperience += amount;
                 break;
         }
     }
@@ -241,8 +291,11 @@ public sealed class MetaProgression : MonoBehaviour
         data.BonusMoveSpeed = _bonusMoveSpeed;
         data.BonusAttackSpeed = _bonusAttackSpeed;
         data.BonusArmor = _bonusArmor;
+        data.BonusHealth = _bonusHealth;
+        data.BonusDodge = _bonusDodge;
+        data.BonusRunExperience = _bonusRunExperience;
         data.AvailableBonuses = _availableBonuses;
-        data.SaveVersion = 2;
+        data.SaveVersion = CurrentSaveVersion;
         return data;
     }
 
@@ -258,6 +311,9 @@ public sealed class MetaProgression : MonoBehaviour
         _bonusMoveSpeed = SanitizeBonus(data.BonusMoveSpeed);
         _bonusAttackSpeed = SanitizeBonus(data.BonusAttackSpeed);
         _bonusArmor = SanitizeBonus(data.BonusArmor);
+        _bonusHealth = SanitizeBonus(data.BonusHealth);
+        _bonusDodge = SanitizeBonus(data.BonusDodge);
+        _bonusRunExperience = SanitizeBonus(data.BonusRunExperience);
 
         // В старых сейвах баланса не было: считаем доступным весь текущий опыт.
         _availableBonuses = data.SaveVersion < 2
@@ -279,5 +335,8 @@ public enum PermanentBonus
     Damage,
     MoveSpeed,
     AttackSpeed,
-    Armor
+    Armor,
+    Health,
+    Dodge,
+    RunExperience
 }

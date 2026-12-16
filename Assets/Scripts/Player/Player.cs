@@ -93,6 +93,11 @@ public class Player : MonoBehaviour
         _enemyDetector.IncreaseRadius(percent);
     }
 
+    public void IncreaseMaxHealth(float percent)
+    {
+        _health.IncreaseMaxHealth(percent);
+    }
+
     public void IncreaseArmor(float amount)
     {
         _health.AddDamageResistance(amount);

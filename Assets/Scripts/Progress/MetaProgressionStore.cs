@@ -13,6 +13,9 @@ public sealed class MetaProgressionData
     [SerializeField] private float _bonusMoveSpeed;
     [SerializeField] private float _bonusAttackSpeed;
     [SerializeField] private float _bonusArmor;
+    [SerializeField] private float _bonusHealth;
+    [SerializeField] private float _bonusDodge;
+    [SerializeField] private float _bonusRunExperience;
     [SerializeField] private int _availableBonuses;
     // Намеренно без инициализатора: старые сейвы читаются как версия 0.
     [SerializeField] private int _saveVersion;
@@ -71,6 +74,24 @@ public sealed class MetaProgressionData
         set => _bonusArmor = SanitizeBonus(value);
     }
 
+    public float BonusHealth
+    {
+        get => _bonusHealth;
+        set => _bonusHealth = SanitizeBonus(value);
+    }
+
+    public float BonusDodge
+    {
+        get => _bonusDodge;
+        set => _bonusDodge = SanitizeBonus(value);
+    }
+
+    public float BonusRunExperience
+    {
+        get => _bonusRunExperience;
+        set => _bonusRunExperience = SanitizeBonus(value);
+    }
+
     public int AvailableBonuses
     {
         get => _availableBonuses;
@@ -99,6 +120,9 @@ public sealed class MetaProgressionData
         _bonusMoveSpeed = SanitizeBonus(_bonusMoveSpeed);
         _bonusAttackSpeed = SanitizeBonus(_bonusAttackSpeed);
         _bonusArmor = SanitizeBonus(_bonusArmor);
+        _bonusHealth = SanitizeBonus(_bonusHealth);
+        _bonusDodge = SanitizeBonus(_bonusDodge);
+        _bonusRunExperience = SanitizeBonus(_bonusRunExperience);
         _availableBonuses = Mathf.Max(0, _availableBonuses);
         _saveVersion = Mathf.Max(0, _saveVersion);
     }

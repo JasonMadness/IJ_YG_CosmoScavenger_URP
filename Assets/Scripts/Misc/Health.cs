@@ -40,6 +40,24 @@ public class Health : MonoBehaviour
         _maxHealth = _baseMaxHealth * multiplier;
     }
 
+    /// <summary>
+    /// Увеличивает максимальный запас здоровья на указанный процент.
+    /// Текущее здоровье растёт на ту же величину, чтобы бонус не «ранил» игрока.
+    /// </summary>
+    public void IncreaseMaxHealth(float percent)
+    {
+        if (float.IsNaN(percent) || float.IsInfinity(percent))
+            return;
+
+        if (percent <= -1f || Mathf.Approximately(percent, 0f))
+            return;
+
+        float previousMax = _maxHealth;
+        _maxHealth = Mathf.Max(1f, _maxHealth * (1f + percent));
+        _currentHealth = Mathf.Min(_maxHealth, _currentHealth + (_maxHealth - previousMax));
+        HealthChanged?.Invoke();
+    }
+
     public void TakeDamage(float damage)
     {
         if (_isDead)
