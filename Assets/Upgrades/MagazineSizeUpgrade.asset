@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0175a007e6554dbab540b9e2f81a2b57, type: 3}
+  m_Name: MagazineSizeUpgrade
+  m_EditorClassIdentifier: 
+  _rarity: 1
+  _title: "Увеличение размера обоймы"
+  _machineGun: {fileID: 11400000, guid: 56b441591d994690967319369df660a0, type: 2}
+  _machineGunBonus: 5
+  _rifle: {fileID: 11400000, guid: e56ee394ef9846e58521502f3f49badc, type: 2}
+  _rifleBonus: 1

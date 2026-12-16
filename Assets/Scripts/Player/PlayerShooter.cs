@@ -20,6 +20,18 @@ public class PlayerShooter : MonoBehaviour
 
     public float MinShootDelay => _weapon.MinShootDelay;
 
+    public int MagazineSize => _weapon.MagazineSize;
+
+    public int CurrentAmmo => _weapon.CurrentAmmo;
+
+    public bool IsReloading => _weapon.IsReloading;
+
+    public float ReloadProgress => _weapon.ReloadProgress;
+
+    public float CurrentReloadDuration => _weapon.CurrentReloadDuration;
+
+    public float MinReloadDuration => _weapon.MinReloadDuration;
+
     public void OnEnemyDetected(Enemy enemy)
     {
         _target = enemy;
@@ -50,6 +62,16 @@ public class PlayerShooter : MonoBehaviour
     public void IncreaseCritChance(float amount)
     {
         _weapon.AddCritChance(amount);
+    }
+
+    public void IncreaseMagazineSize(int amount)
+    {
+        _weapon.IncreaseMagazineSize(amount);
+    }
+
+    public void IncreaseReloadSpeed(float percent)
+    {
+        _weapon.IncreaseReloadSpeed(percent);
     }
 
     public Vector2 GetDamageRange(float extraDamagePercent = 0f)

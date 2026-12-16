@@ -33,6 +33,18 @@ public class Player : MonoBehaviour
 
     public float MinShootDelay => _playerShooter.MinShootDelay;
 
+    public int MagazineSize => _playerShooter.MagazineSize;
+
+    public int CurrentAmmo => _playerShooter.CurrentAmmo;
+
+    public bool IsReloading => _playerShooter.IsReloading;
+
+    public float ReloadProgress => _playerShooter.ReloadProgress;
+
+    public float CurrentReloadDuration => _playerShooter.CurrentReloadDuration;
+
+    public float MinReloadDuration => _playerShooter.MinReloadDuration;
+
     public float MoveSpeed => _playerMover.MoveSpeed;
 
     public float DamageResistance => _health.DamageResistance;
@@ -92,5 +104,15 @@ public class Player : MonoBehaviour
     public void IncreaseCritChance(float amount)
     {
         _playerShooter.IncreaseCritChance(amount);
+    }
+
+    public void IncreaseMagazineSize(int amount)
+    {
+        _playerShooter.IncreaseMagazineSize(amount);
+    }
+
+    public void IncreaseReloadSpeed(float percent)
+    {
+        _playerShooter.IncreaseReloadSpeed(percent);
     }
 }

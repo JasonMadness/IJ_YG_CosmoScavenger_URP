@@ -1,9 +1,11 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 public class Weapon : MonoBehaviour
 {
     private const float MinShootDelayMultiplier = 0.1f;
+    private const float MinReloadDelayMultiplier = 0.1f;
     private const float MultiProjectileSpreadStep = 8f;
     private const float CritMultiplier = 2f;
 
@@ -11,13 +13,19 @@ public class Weapon : MonoBehaviour
     [SerializeField] private Transform _shootPoint;
     [SerializeField] private ProjectilePool _projectilePool;
 
+    private readonly Dictionary<WeaponDefinition, int> _bonusMagazineByDefinition = new();
+
     private Transform _target;
     private GameObject _modelInstance;
     private float _nextShootTime;
     private float _damageMultiplier = 1f;
     private float _shootDelayMultiplier = 1f;
+    private float _reloadDelayMultiplier = 1f;
     private int _bonusPierce;
     private float _critChance;
+    private int _currentAmmo;
+    private bool _isReloading;
+    private float _reloadStartTime;
 
     public event Action Changed;
 
@@ -35,10 +43,38 @@ public class Weapon : MonoBehaviour
 
     public float CritDamageMultiplier => CritMultiplier;
 
+    public int MagazineSize => _definition != null
+        ? _definition.MagazineSize + GetBonusMagazine(_definition)
+        : 0;
+
+    public int CurrentAmmo => _currentAmmo;
+
+    public bool IsReloading => _isReloading;
+
+    public float CurrentReloadDuration => (_definition != null ? _definition.ReloadDuration : 2f) * _reloadDelayMultiplier;
+
+    public float MinReloadDuration => (_definition != null ? _definition.ReloadDuration : 2f) * MinReloadDelayMultiplier;
+
+    public float ReloadProgress => _isReloading
+        ? Mathf.Clamp01((Time.time - _reloadStartTime) / Mathf.Max(0.0001f, CurrentReloadDuration))
+        : 0f;
+
     private void Awake()
     {
         DisableLegacyModels();
         ApplyDefinitionVisuals();
+        ResetMagazine();
+    }
+
+    private void Update()
+    {
+        if (!_isReloading)
+            return;
+
+        if (Time.time < _reloadStartTime + CurrentReloadDuration)
+            return;
+
+        CompleteReload();
     }
 
     public Vector2 GetDamageRange(float extraDamagePercent = 0f)
@@ -63,6 +99,7 @@ public class Weapon : MonoBehaviour
         _definition = definition;
         ApplyDefinitionVisuals();
         _nextShootTime = 0f;
+        ResetMagazine();
         Changed?.Invoke();
     }
 
@@ -92,15 +129,43 @@ public class Weapon : MonoBehaviour
         Changed?.Invoke();
     }
 
+    public void IncreaseMagazineSize(int amount)
+    {
+        if (_definition == null || amount <= 0)
+            return;
+
+        _bonusMagazineByDefinition.TryGetValue(_definition, out int currentBonus);
+        _bonusMagazineByDefinition[_definition] = currentBonus + amount;
+        _currentAmmo = Mathf.Min(_currentAmmo + amount, MagazineSize);
+        Changed?.Invoke();
+    }
+
+    public void IncreaseReloadSpeed(float percent)
+    {
+        _reloadDelayMultiplier = Mathf.Max(
+            _reloadDelayMultiplier * (1f - percent),
+            MinReloadDelayMultiplier);
+        Changed?.Invoke();
+    }
+
     public void Shoot()
     {
         if (_definition == null || _projectilePool == null || _shootPoint == null)
             return;
 
-        if (Time.time < _nextShootTime)
+        if (_isReloading)
             return;
 
         if (_target == null)
+            return;
+
+        if (_currentAmmo <= 0)
+        {
+            BeginReload();
+            return;
+        }
+
+        if (Time.time < _nextShootTime)
             return;
 
         _nextShootTime = Time.time + CurrentShootDelay;
@@ -142,6 +207,41 @@ public class Weapon : MonoBehaviour
             projectile.SetSpeed(_definition.ProjectileSpeed);
             projectile.SetPierce(pierce);
         }
+
+        _currentAmmo = Mathf.Max(0, _currentAmmo - 1);
+        Changed?.Invoke();
+
+        if (_currentAmmo <= 0)
+            BeginReload();
+    }
+
+    private void ResetMagazine()
+    {
+        _isReloading = false;
+        _reloadStartTime = 0f;
+        _currentAmmo = MagazineSize;
+    }
+
+    private void BeginReload()
+    {
+        if (_definition == null || _isReloading || _currentAmmo >= MagazineSize)
+            return;
+
+        _isReloading = true;
+        _reloadStartTime = Time.time;
+        Changed?.Invoke();
+    }
+
+    private void CompleteReload()
+    {
+        _isReloading = false;
+        _currentAmmo = MagazineSize;
+        Changed?.Invoke();
+    }
+
+    private int GetBonusMagazine(WeaponDefinition definition)
+    {
+        return _bonusMagazineByDefinition.TryGetValue(definition, out int bonus) ? bonus : 0;
     }
 
     private Quaternion GetAimRotation()

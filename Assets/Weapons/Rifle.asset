@@ -20,6 +20,8 @@ MonoBehaviour:
   _projectileCount: 1
   _spreadAngle: 0.0
   _pierce: 1
+  _magazineSize: 1
+  _reloadDuration: 2
   _modelPrefab: {fileID: 1486520699044666753, guid: 8371064ebef82ce408a7bbfd411af391, type: 3}
   _modelLocalPosition: {x: 0.0, y: 0.0, z: 0.0}
   _modelLocalEuler: {x: 0.0, y: 0.0, z: 0.0}

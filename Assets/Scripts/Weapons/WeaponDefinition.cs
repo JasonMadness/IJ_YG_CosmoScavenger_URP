@@ -12,6 +12,8 @@ public class WeaponDefinition : ScriptableObject
     [SerializeField] private int _projectileCount = 1;
     [SerializeField] private float _spreadAngle;
     [SerializeField] private int _pierce;
+    [SerializeField] private int _magazineSize = 8;
+    [SerializeField] private float _reloadDuration = 2f;
 
     [Header("Модель")]
     [SerializeField] private GameObject _modelPrefab;
@@ -36,6 +38,10 @@ public class WeaponDefinition : ScriptableObject
 
     public int Pierce => Mathf.Max(0, _pierce);
 
+    public int MagazineSize => Mathf.Max(1, _magazineSize);
+
+    public float ReloadDuration => Mathf.Max(0.01f, _reloadDuration);
+
     public GameObject ModelPrefab => _modelPrefab;
 
     public Vector3 ModelLocalPosition => _modelLocalPosition;
@@ -59,6 +65,9 @@ public class WeaponDefinition : ScriptableObject
         if (Pierce > 0)
             projectilesLine += $" · Пробитие: {Pierce}";
 
-        return damageLine + "\n" + projectilesLine;
+        string magazineLine = FormattableString.Invariant(
+            $"Обойма: {MagazineSize} · Перезарядка: {ReloadDuration:0.00} с");
+
+        return damageLine + "\n" + projectilesLine + "\n" + magazineLine;
     }
 }
