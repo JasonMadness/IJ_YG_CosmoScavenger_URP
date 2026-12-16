@@ -4,12 +4,14 @@ using UnityEngine;
 public class Health : MonoBehaviour
 {
     public const float MaxResistance = 0.9f;
+    public const float MaxDodgeChance = 0.75f;
 
     [SerializeField] private float _maxHealth;
 
     private float _baseMaxHealth;
     private float _currentHealth;
     private float _damageResistance;
+    private float _dodgeChance;
     private bool _isDead;
 
     public float CurrentHealth => _currentHealth;
@@ -17,6 +19,8 @@ public class Health : MonoBehaviour
     public float MaxHealth => _maxHealth;
 
     public float DamageResistance => _damageResistance;
+
+    public float DodgeChance => _dodgeChance;
 
     public event Action Died;
 
@@ -41,6 +45,9 @@ public class Health : MonoBehaviour
         if (_isDead)
             return;
 
+        if (_dodgeChance > 0f && UnityEngine.Random.value < _dodgeChance)
+            return;
+
         _currentHealth -= damage * (1f - _damageResistance);
         HealthChanged?.Invoke();
 
@@ -51,6 +58,11 @@ public class Health : MonoBehaviour
     public void AddDamageResistance(float amount)
     {
         _damageResistance = Mathf.Clamp(_damageResistance + amount, 0f, MaxResistance);
+    }
+
+    public void AddDodgeChance(float amount)
+    {
+        _dodgeChance = Mathf.Clamp(_dodgeChance + amount, 0f, MaxDodgeChance);
     }
 
     public void ResetDamageResistance()

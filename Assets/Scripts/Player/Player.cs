@@ -49,6 +49,8 @@ public class Player : MonoBehaviour
 
     public float DamageResistance => _health.DamageResistance;
 
+    public float DodgeChance => _health.DodgeChance;
+
     public float AttackRadius => _enemyDetector.Radius;
 
     public float BaseAttackRadius => _enemyDetector.BaseRadius;
@@ -94,6 +96,11 @@ public class Player : MonoBehaviour
     public void IncreaseArmor(float amount)
     {
         _health.AddDamageResistance(amount);
+    }
+
+    public void IncreaseDodgeChance(float amount)
+    {
+        _health.AddDodgeChance(amount);
     }
 
     public void AddPierce(int count)

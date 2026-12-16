@@ -3,7 +3,7 @@ using UnityEngine;
 [CreateAssetMenu(fileName = "ArmorUpgrade", menuName = "Progress/Upgrades/Armor")]
 public class ArmorUpgrade : PlayerUpgrade
 {
-    [SerializeField] private float _armorAmount = 0.1f;
+    [SerializeField] private float _armorAmount = 0.05f;
 
     public override string GetDescription(Player player)
     {
