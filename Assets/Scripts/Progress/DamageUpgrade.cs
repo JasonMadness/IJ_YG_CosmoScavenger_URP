@@ -10,9 +10,11 @@ public class DamageUpgrade : PlayerUpgrade
     {
         Vector2 current = player.GetDamageRange();
         Vector2 next = player.GetDamageRange(_damagePercent);
+        float currentAverage = (current.x + current.y) * 0.5f;
+        float nextAverage = (next.x + next.y) * 0.5f;
 
         return FormattableString.Invariant(
-            $"{current.x:0.00}–{current.y:0.00} → {next.x:0.00}–{next.y:0.00}");
+            $"Средний урон: {currentAverage:0.00} → {nextAverage:0.00}");
     }
 
     public override void Apply(Player player)
