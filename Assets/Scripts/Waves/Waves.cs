@@ -4,6 +4,10 @@ using UnityEngine;
 
 public class Waves : MonoBehaviour
 {
+    private const int InitialWave = 1;
+    private const float DefaultBossSummonHealthScale = 1f;
+    private const float EliteKindRollThreshold = 0.5f;
+
     [Header("Баланс")]
     [SerializeField] private WaveBalance _waveBalance = new();
 
@@ -24,20 +28,19 @@ public class Waves : MonoBehaviour
     [SerializeField] private Player _player;
     [SerializeField] private Health _playerHealth;
 
-    [SerializeField] private int _currentWave = 1;
+    [SerializeField] private int _currentWave = InitialWave;
 
     private readonly GameSession _session = new();
     private readonly RunStatistics _stats = new();
+    private readonly Queue<EnemyArchetype> _spawnOrder = new();
+    private readonly List<EnemyArchetype> _spawnBuffer = new();
+    private readonly Queue<EnemyEliteKind> _eliteOrder = new();
+    private readonly List<EnemyEliteKind> _eliteBuffer = new();
 
     private WaveRules _rules;
     private WaveSpawner _spawner;
     private EnemyTracker _tracker;
     private StrayEnemyGuard _guard;
-
-    private readonly Queue<EnemyArchetype> _spawnOrder = new();
-    private readonly List<EnemyArchetype> _spawnBuffer = new();
-    private readonly Queue<EnemyEliteKind> _eliteOrder = new();
-    private readonly List<EnemyEliteKind> _eliteBuffer = new();
 
     private WavePhase _phase;
     private float _lastSpawnTime;
@@ -98,14 +101,9 @@ public class Waves : MonoBehaviour
         _session.BindPlayer(_playerHealth);
     }
 
-    private void OnDisable()
-    {
-        _session.UnbindPlayer();
-    }
-
     private void Start()
     {
-        _currentWave = 1;
+        _currentWave = InitialWave;
         PrepareWave(_currentWave);
         _phase = WavePhase.Spawning;
         _lastSpawnTime = Time.time - _waveBalance.SpawnInterval;
@@ -132,6 +130,11 @@ public class Waves : MonoBehaviour
         _guard.Tick(Time.time);
     }
 
+    private void OnDisable()
+    {
+        _session.UnbindPlayer();
+    }
+
     private void OnDestroy()
     {
         _session.UnbindPlayer();
@@ -147,6 +150,13 @@ public class Waves : MonoBehaviour
 
         if (_guard != null)
             _guard.Clear();
+    }
+
+    private static EnemyEliteKind RollEliteKind()
+    {
+        return UnityEngine.Random.value < EliteKindRollThreshold
+            ? EnemyEliteKind.Shielded
+            : EnemyEliteKind.Explosive;
     }
 
     private void TickSpawning()
@@ -216,7 +226,7 @@ public class Waves : MonoBehaviour
                 }
             }
 
-            if (!hasElite)
+            if (hasElite == false)
             {
                 int index = UnityEngine.Random.Range(0, total);
                 _eliteBuffer[index] = RollEliteKind();
@@ -227,17 +237,11 @@ public class Waves : MonoBehaviour
             _eliteOrder.Enqueue(kind);
     }
 
-    private static EnemyEliteKind RollEliteKind()
-    {
-        return UnityEngine.Random.value < 0.5f ? EnemyEliteKind.Shielded : EnemyEliteKind.Explosive;
-    }
-
     private void TickWaitingForEnemies()
     {
         if (_tracker.ActiveCount > 0)
             return;
 
-        // Волна пройдена только когда уничтожены все её враги.
         _stats.RegisterCompletedWave();
 
         if (_currentWave >= _progression.FinalWave)
@@ -285,9 +289,11 @@ public class Waves : MonoBehaviour
     private Enemy SpawnBossSummon(EnemyArchetype archetype, Vector3 position)
     {
         EnemyWaveScale scale = _currentScale ?? EnemyWaveScale.Neutral;
-        float healthScale = _bossSettings != null ? _bossSettings.SummonHealthScale : 1f;
+        float healthScale = _bossSettings != null
+            ? _bossSettings.SummonHealthScale
+            : DefaultBossSummonHealthScale;
 
-        if (!Mathf.Approximately(healthScale, 1f))
+        if (Mathf.Approximately(healthScale, DefaultBossSummonHealthScale) == false)
             scale = new EnemyWaveScale(scale.Health * healthScale, scale.Damage, scale.Speed, scale.AttackSpeed, scale.Experience);
 
         Enemy enemy = _spawner.SpawnSummon(archetype, scale, position);

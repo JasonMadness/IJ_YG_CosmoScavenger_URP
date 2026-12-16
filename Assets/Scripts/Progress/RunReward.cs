@@ -1,6 +1,3 @@
-/// <summary>
-/// Готовая награда за забег. Считается один раз и передаётся в UI.
-/// </summary>
 public readonly struct RunReward
 {
     public RunReward(

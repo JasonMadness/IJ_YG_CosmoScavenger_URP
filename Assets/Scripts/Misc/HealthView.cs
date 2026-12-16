@@ -13,20 +13,15 @@ public class HealthView : MonoBehaviour
         _camera = Camera.main;
     }
 
-    private void Start()
-    {
-        Refresh();
-    }
-
     private void OnEnable()
     {
         _health.HealthChanged += Refresh;
         Refresh();
     }
 
-    private void OnDisable()
+    private void Start()
     {
-        _health.HealthChanged -= Refresh;
+        Refresh();
     }
 
     private void LateUpdate()
@@ -35,6 +30,11 @@ public class HealthView : MonoBehaviour
             return;
 
         transform.rotation = _camera.transform.rotation;
+    }
+
+    private void OnDisable()
+    {
+        _health.HealthChanged -= Refresh;
     }
 
     private void Refresh()

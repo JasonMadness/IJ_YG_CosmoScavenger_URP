@@ -3,6 +3,8 @@ using UnityEngine.UI;
 
 public sealed class RadarArrow : MonoBehaviour
 {
+    private const float ArrowRotationOffset = 90f;
+
     [SerializeField] private Image _icon;
     [SerializeField] private Color _color = new Color(1f, 0.16f, 0.16f, 1f);
 
@@ -29,6 +31,6 @@ public sealed class RadarArrow : MonoBehaviour
             return;
 
         _rect.anchoredPosition = direction * distance;
-        _rect.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - 90f);
+        _rect.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - ArrowRotationOffset);
     }
 }

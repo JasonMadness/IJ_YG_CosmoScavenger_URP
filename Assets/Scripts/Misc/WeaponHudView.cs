@@ -3,6 +3,9 @@ using UnityEngine.UI;
 
 public class WeaponHudView : MonoBehaviour
 {
+    private const int MinMagazineSize = 1;
+    private const float ReloadSliderMax = 1f;
+
     [SerializeField] private Weapon _weapon;
     [SerializeField] private Slider _ammoSlider;
     [SerializeField] private Slider _reloadSlider;
@@ -29,7 +32,7 @@ public class WeaponHudView : MonoBehaviour
 
         if (_ammoSlider != null)
         {
-            _ammoSlider.maxValue = Mathf.Max(1, magazineSize);
+            _ammoSlider.maxValue = Mathf.Max(MinMagazineSize, magazineSize);
             _ammoSlider.value = currentAmmo;
         }
 
@@ -40,7 +43,7 @@ public class WeaponHudView : MonoBehaviour
 
         if (_reloadSlider != null)
         {
-            _reloadSlider.maxValue = 1f;
+            _reloadSlider.maxValue = ReloadSliderMax;
             _reloadSlider.value = isReloading ? _weapon.ReloadProgress : 0f;
         }
 

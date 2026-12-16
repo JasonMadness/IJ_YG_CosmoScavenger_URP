@@ -4,6 +4,8 @@ using UnityEngine;
 [CreateAssetMenu(fileName = "DodgeChanceUpgrade", menuName = "Progress/Upgrades/DodgeChance")]
 public class DodgeChanceUpgrade : PlayerUpgrade
 {
+    private const float PercentMultiplier = 100f;
+
     [SerializeField] private float _dodgeChanceAmount = 0.01f;
 
     public override string GetDescription(Player player)
@@ -12,7 +14,7 @@ public class DodgeChanceUpgrade : PlayerUpgrade
         float next = Mathf.Clamp(current + _dodgeChanceAmount, 0f, Health.MaxDodgeChance);
 
         return FormattableString.Invariant(
-            $"Уворот: {current * 100f:0}% → {next * 100f:0}%");
+            $"Уворот: {current * PercentMultiplier:0}% → {next * PercentMultiplier:0}%");
     }
 
     public override void Apply(Player player)

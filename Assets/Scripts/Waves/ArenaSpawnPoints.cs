@@ -3,6 +3,7 @@ using UnityEngine;
 public sealed class ArenaSpawnPoints
 {
     private const float OutsideOffset = 5f;
+    private const int SidesCount = 4;
 
     private readonly Bounds _arenaBounds;
 
@@ -17,7 +18,7 @@ public sealed class ArenaSpawnPoints
         Vector3 extents = _arenaBounds.extents;
         float along = Random.Range(center.x - extents.x, center.x + extents.x);
 
-        return Random.Range(0, 4) switch
+        return Random.Range(0, SidesCount) switch
         {
             0 => new Vector3(center.x + extents.x + OutsideOffset, center.y, along),
             1 => new Vector3(center.x - extents.x - OutsideOffset, center.y, along),

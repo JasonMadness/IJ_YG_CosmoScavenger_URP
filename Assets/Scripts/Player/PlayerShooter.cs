@@ -32,6 +32,18 @@ public class PlayerShooter : MonoBehaviour
 
     public float MinReloadDuration => _weapon.MinReloadDuration;
 
+    private void Update()
+    {
+        if (_target == null)
+            return;
+        if (_hasTarget == false)
+            return;
+        if (_target.IsTargetable == false)
+            return;
+
+        _weapon.Shoot();
+    }
+
     public void OnEnemyDetected(Enemy enemy)
     {
         _target = enemy;
@@ -77,17 +89,5 @@ public class PlayerShooter : MonoBehaviour
     public Vector2 GetDamageRange(float extraDamagePercent = 0f)
     {
         return _weapon.GetDamageRange(extraDamagePercent);
-    }
-
-    private void Update()
-    {
-        if (_target == null)
-            return;
-        if (_hasTarget == false)
-            return;
-        if (_target.IsTargetable == false)
-            return;
-
-        _weapon.Shoot();
     }
 }

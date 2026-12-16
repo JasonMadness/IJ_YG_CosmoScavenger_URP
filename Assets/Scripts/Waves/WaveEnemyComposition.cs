@@ -6,6 +6,7 @@ using UnityEngine;
 public sealed class WaveEnemyComposition
 {
     private const int ArchetypeCount = 4;
+    private const float UsedRemainder = -1f;
 
     private static readonly EnemyArchetype[] Archetypes =
     {
@@ -20,8 +21,6 @@ public sealed class WaveEnemyComposition
     [SerializeField] private int _bruteWeight;
     [SerializeField] private int _shooterWeight;
 
-    public static WaveEnemyComposition Default => new WaveEnemyComposition();
-
     public WaveEnemyComposition()
     {
     }
@@ -33,6 +32,8 @@ public sealed class WaveEnemyComposition
         _bruteWeight = Mathf.Max(0, bruteWeight);
         _shooterWeight = Mathf.Max(0, shooterWeight);
     }
+
+    public static WaveEnemyComposition Default => new WaveEnemyComposition();
 
     public void BuildSpawnOrder(int total, List<EnemyArchetype> result)
     {
@@ -62,17 +63,6 @@ public sealed class WaveEnemyComposition
             Add(result, Archetypes[i], counts[i]);
 
         Shuffle(result);
-    }
-
-    private int[] GetWeights()
-    {
-        return new[]
-        {
-            Mathf.Max(0, _gruntWeight),
-            Mathf.Max(0, _runnerWeight),
-            Mathf.Max(0, _bruteWeight),
-            Mathf.Max(0, _shooterWeight)
-        };
     }
 
     private static int[] DistributeCounts(int[] weights, int total, int totalWeight)
@@ -111,7 +101,7 @@ public sealed class WaveEnemyComposition
                 break;
 
             counts[bestIndex]++;
-            remainders[bestIndex] = -1f;
+            remainders[bestIndex] = UsedRemainder;
             remainder--;
         }
 
@@ -144,5 +134,16 @@ public sealed class WaveEnemyComposition
             list[i] = list[j];
             list[j] = temp;
         }
+    }
+
+    private int[] GetWeights()
+    {
+        return new[]
+        {
+            Mathf.Max(0, _gruntWeight),
+            Mathf.Max(0, _runnerWeight),
+            Mathf.Max(0, _bruteWeight),
+            Mathf.Max(0, _shooterWeight)
+        };
     }
 }

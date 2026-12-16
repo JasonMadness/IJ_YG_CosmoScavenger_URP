@@ -2,6 +2,8 @@ using UnityEngine;
 
 public class Enemy : MonoBehaviour
 {
+    private const float DamageNumberOffset = 0.25f;
+
     private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
     private static readonly int ColorId = Shader.PropertyToID("_Color");
 
@@ -166,10 +168,6 @@ public class Enemy : MonoBehaviour
         _health.TakeDamage(damage);
     }
 
-    /// <summary>
-    /// Включает или выключает базовое поведение врага (погоню и атаки).
-    /// Используется боссом на время телеграфируемых приёмов и рывка.
-    /// </summary>
     public void SetBaseBehaviourEnabled(bool enabled)
     {
         if (_enemyMover != null)
@@ -194,7 +192,7 @@ public class Enemy : MonoBehaviour
             topY = Mathf.Max(topY, ownCollider.bounds.max.y);
         }
 
-        return new Vector3(transform.position.x, topY + 0.25f, transform.position.z);
+        return new Vector3(transform.position.x, topY + DamageNumberOffset, transform.position.z);
     }
 
     private void ApplyEliteVisuals(EnemyEliteKind eliteKind)
@@ -245,9 +243,6 @@ public class Enemy : MonoBehaviour
         if (_eliteKind == EnemyEliteKind.Explosive && _playerHealth != null)
             SpawnExplosion();
 
-        // Босс спавнится не из пула, поэтому ссылки могут не быть.
-        // Падение здесь остановило бы весь список подписчиков Died,
-        // и учёт волн не получил бы событие смерти.
         if (_player != null)
             _player.GainExperience(_currentExperienceReward);
 

@@ -12,14 +12,31 @@ public class EnemyMeleeAttack : MonoBehaviour
     private Health _targetHealth;
     private float _nextAttackTime;
 
-    public event Action TargetAttacked;
-
     public float Damage => _damage;
+
+    public event Action TargetAttacked;
 
     private void Awake()
     {
         _baseDamage = _damage;
         _baseAttackInterval = _attackInterval;
+    }
+
+    private void Update()
+    {
+        if (_targetHealth == null || _targetHealth.CurrentHealth <= 0)
+            return;
+
+        if (Time.time < _nextAttackTime)
+            return;
+
+        if (GetFlatDistance() > _attackRange)
+            return;
+
+        _targetHealth.TakeDamage(_damage);
+        _nextAttackTime = Time.time + _attackInterval;
+
+        TargetAttacked?.Invoke();
     }
 
     public void SetTarget(Health targetHealth)
@@ -42,23 +59,6 @@ public class EnemyMeleeAttack : MonoBehaviour
             multiplier = 1f;
 
         _attackInterval = _baseAttackInterval / multiplier;
-    }
-
-    private void Update()
-    {
-        if (_targetHealth == null || _targetHealth.CurrentHealth <= 0)
-            return;
-
-        if (Time.time < _nextAttackTime)
-            return;
-
-        if (GetFlatDistance() > _attackRange)
-            return;
-
-        _targetHealth.TakeDamage(_damage);
-        _nextAttackTime = Time.time + _attackInterval;
-
-        TargetAttacked?.Invoke();
     }
 
     private float GetFlatDistance()

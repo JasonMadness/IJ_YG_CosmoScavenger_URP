@@ -9,7 +9,7 @@ public class Bootstrapper : MonoBehaviour
 
     private void OnEnable()
     {
-        if (!HasRequiredReferences())
+        if (HasRequiredReferences() == false)
             return;
 
         _upgradeSelectionView.PauseNeeded += _pause.OnPauseNeeded;

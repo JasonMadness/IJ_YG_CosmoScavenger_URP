@@ -9,6 +9,10 @@ public enum UpgradeRarity
 
 public static class UpgradeRarityInfo
 {
+    private static readonly Color CommonCardColor = new Color(0.14f, 0.16f, 0.24f, 1f);
+    private static readonly Color RareCardColor = new Color(0.12f, 0.27f, 0.52f, 1f);
+    private static readonly Color EpicCardColor = new Color(0.32f, 0.14f, 0.48f, 1f);
+
     public static string GetTitle(UpgradeRarity rarity)
     {
         switch (rarity)
@@ -40,11 +44,11 @@ public static class UpgradeRarityInfo
         switch (rarity)
         {
             case UpgradeRarity.Rare:
-                return new Color(0.12f, 0.27f, 0.52f, 1f);
+                return RareCardColor;
             case UpgradeRarity.Epic:
-                return new Color(0.32f, 0.14f, 0.48f, 1f);
+                return EpicCardColor;
             default:
-                return new Color(0.14f, 0.16f, 0.24f, 1f);
+                return CommonCardColor;
         }
     }
 }

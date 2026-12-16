@@ -15,6 +15,22 @@ public class EnemyMover : MonoBehaviour
         _groundY = transform.position.y;
     }
 
+    private void Update()
+    {
+        if (_target == null)
+            return;
+
+        Vector3 targetPosition = _target.transform.position;
+        Vector3 flatTarget = new Vector3(targetPosition.x, _groundY, targetPosition.z);
+        Vector3 toTarget = flatTarget - transform.position;
+
+        if (toTarget.sqrMagnitude > _reachDistance * _reachDistance)
+            transform.position += toTarget.normalized * (_speed * Time.deltaTime);
+
+        transform.position = new Vector3(transform.position.x, _groundY, transform.position.z);
+        transform.LookAt(flatTarget);
+    }
+
     public void SetTarget(Player target)
     {
         _target = target;
@@ -31,21 +47,5 @@ public class EnemyMover : MonoBehaviour
             multiplier = 1f;
 
         _speed = _baseSpeed * multiplier;
-    }
-
-    private void Update()
-    {
-        if (_target == null)
-            return;
-
-        Vector3 targetPosition = _target.transform.position;
-        Vector3 flatTarget = new Vector3(targetPosition.x, _groundY, targetPosition.z);
-        Vector3 toTarget = flatTarget - transform.position;
-
-        if (toTarget.sqrMagnitude > _reachDistance * _reachDistance)
-            transform.position += toTarget.normalized * (_speed * Time.deltaTime);
-
-        transform.position = new Vector3(transform.position.x, _groundY, transform.position.z);
-        transform.LookAt(flatTarget);
     }
 }

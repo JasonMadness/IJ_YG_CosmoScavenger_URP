@@ -1,8 +1,5 @@
 using UnityEngine;
 
-/// <summary>
-/// Характеристики элитных врагов: усиление, резист, взрыв и визуальные отличия.
-/// </summary>
 public static class EliteRules
 {
     public const float HealthMultiplier = 2.2f;

@@ -7,9 +7,13 @@ public static class DamageNumberSpawner
     private const int PrewarmCount = 12;
     private const float FontSize = 6f;
     private const float BaseScale = 0.5f;
+    private const int MinDisplayedDamage = 1;
+    private const float OutlineWidth = 0.18f;
+    private const int SortingOrder = 10;
 
     private static readonly Color MinRollColor = Color.white;
     private static readonly Color MaxRollColor = new Color(1f, 0.08f, 0.08f, 1f);
+    private static readonly Color32 OutlineColor = new Color32(0, 0, 0, 190);
     private static readonly Queue<DamageNumber> Pool = new();
 
     private static Transform _root;
@@ -20,7 +24,7 @@ public static class DamageNumberSpawner
 
         DamageNumber number = Pool.Count > 0 ? Pool.Dequeue() : Create();
         number.gameObject.SetActive(true);
-        number.Play(position, Mathf.Max(1, Mathf.RoundToInt(damage)), GetColor(roll01));
+        number.Play(position, Mathf.Max(MinDisplayedDamage, Mathf.RoundToInt(damage)), GetColor(roll01));
     }
 
     public static void Release(DamageNumber number)
@@ -65,14 +69,14 @@ public static class DamageNumberSpawner
         text.overflowMode = TextOverflowModes.Overflow;
         text.raycastTarget = false;
         text.extraPadding = true;
-        text.outlineWidth = 0.18f;
-        text.outlineColor = new Color32(0, 0, 0, 190);
+        text.outlineWidth = OutlineWidth;
+        text.outlineColor = OutlineColor;
         text.text = string.Empty;
 
         MeshRenderer textRenderer = numberObject.GetComponent<MeshRenderer>();
 
         if (textRenderer != null)
-            textRenderer.sortingOrder = 10;
+            textRenderer.sortingOrder = SortingOrder;
 
         DamageNumber number = numberObject.AddComponent<DamageNumber>();
         number.Initialize(text, BaseScale);

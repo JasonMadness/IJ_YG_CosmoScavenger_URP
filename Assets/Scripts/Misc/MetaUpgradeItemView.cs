@@ -2,11 +2,10 @@ using System;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>
-/// Карточка одного улучшения в магазине.
-/// </summary>
 public sealed class MetaUpgradeItemView : MonoBehaviour
 {
+    private const float PercentMultiplier = 100f;
+
     [SerializeField] private Text _titleLabel;
     [SerializeField] private Text _descriptionLabel;
     [SerializeField] private Text _priceLabel;
@@ -51,7 +50,7 @@ public sealed class MetaUpgradeItemView : MonoBehaviour
             _priceLabel.text = "Цена: " + price;
 
         if (_buyButton != null)
-            _buyButton.interactable = !_definition.IsMaxLevel(level)
+            _buyButton.interactable = _definition.IsMaxLevel(level) == false
                                       && progression.AvailableBonuses >= price;
     }
 
@@ -62,7 +61,7 @@ public sealed class MetaUpgradeItemView : MonoBehaviour
 
         string text = "Уровень: " + level;
 
-        if (!string.IsNullOrEmpty(_definition.Description))
+        if (string.IsNullOrEmpty(_definition.Description) == false)
             text += "\n" + _definition.Description;
 
         text += "\nСейчас: " + FormatEffect(current) + "  →  Следующий: " + FormatEffect(next);
@@ -74,7 +73,7 @@ public sealed class MetaUpgradeItemView : MonoBehaviour
         if (_definition.Bonus == PermanentBonus.Armor)
             return "+" + amount.ToString("0.##");
 
-        return "+" + Mathf.RoundToInt(amount * 100f) + "%";
+        return "+" + Mathf.RoundToInt(amount * PercentMultiplier) + "%";
     }
 
     private void HandleBuy()

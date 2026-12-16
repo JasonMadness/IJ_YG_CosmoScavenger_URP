@@ -1,16 +1,26 @@
 using System;
 using UnityEngine;
 
-/// <summary>
-/// Настраиваемые параметры боя с боссом: фазы, тайминги приёмов, урон и вызов аддов.
-/// </summary>
 [Serializable]
 public sealed class BossSettings
 {
+    private const float MinThreshold = 0.05f;
+    private const float MaxThreshold = 0.95f;
+    private const float ThresholdGap = 0.01f;
+    private const float MinInterval = 0.5f;
+    private const float MinRadius = 0.5f;
+    private const float MinDelay = 0.05f;
+    private const float MinAngle = 10f;
+    private const float MaxAngle = 180f;
+    private const float HalfAngleFactor = 0.5f;
+    private const float MinDuration = 0.02f;
+    private const float MinHitRadius = 0.1f;
+    private const float MinHealthScale = 0.1f;
+
     [Header("Фазы")]
-    [SerializeField, Range(0.05f, 0.95f)] private float _phase2Threshold = 0.66f;
-    [SerializeField, Range(0.05f, 0.95f)] private float _phase3Threshold = 0.33f;
-    [SerializeField, Range(0.05f, 0.95f)] private float _summonThreshold = 0.5f;
+    [SerializeField, Range(MinThreshold, MaxThreshold)] private float _phase2Threshold = 0.66f;
+    [SerializeField, Range(MinThreshold, MaxThreshold)] private float _phase3Threshold = 0.33f;
+    [SerializeField, Range(MinThreshold, MaxThreshold)] private float _summonThreshold = 0.5f;
 
     [Header("Тайминги")]
     [SerializeField] private float _initialCooldown = 2.5f;
@@ -27,7 +37,7 @@ public sealed class BossSettings
 
     [Header("Сектор")]
     [SerializeField] private float _sectorRadius = 6.5f;
-    [SerializeField, Range(10f, 180f)] private float _sectorAngle = 90f;
+    [SerializeField, Range(MinAngle, MaxAngle)] private float _sectorAngle = 90f;
     [SerializeField] private float _sectorDelay = 1f;
     [SerializeField] private float _sectorDamageMultiplier = 1.15f;
 
@@ -50,45 +60,45 @@ public sealed class BossSettings
     [SerializeField] private float _summonArenaInset = 2f;
     [SerializeField] private float _summonHealthScale = 1f;
 
-    public float Phase2Threshold => Mathf.Clamp(_phase2Threshold, 0.05f, 0.95f);
+    public float Phase2Threshold => Mathf.Clamp(_phase2Threshold, MinThreshold, MaxThreshold);
 
-    public float Phase3Threshold => Mathf.Clamp(_phase3Threshold, 0.05f, Phase2Threshold - 0.01f);
+    public float Phase3Threshold => Mathf.Clamp(_phase3Threshold, MinThreshold, Phase2Threshold - ThresholdGap);
 
-    public float SummonThreshold => Mathf.Clamp(_summonThreshold, 0.05f, 0.95f);
+    public float SummonThreshold => Mathf.Clamp(_summonThreshold, MinThreshold, MaxThreshold);
 
     public float InitialCooldown => Mathf.Max(0f, _initialCooldown);
 
-    public float Phase1Interval => Mathf.Max(0.5f, _phase1Interval);
+    public float Phase1Interval => Mathf.Max(MinInterval, _phase1Interval);
 
-    public float Phase2Interval => Mathf.Max(0.5f, _phase2Interval);
+    public float Phase2Interval => Mathf.Max(MinInterval, _phase2Interval);
 
-    public float Phase3Interval => Mathf.Max(0.5f, _phase3Interval);
+    public float Phase3Interval => Mathf.Max(MinInterval, _phase3Interval);
 
     public float RecoverDuration => Mathf.Max(0f, _recoverDuration);
 
     public float SummonCastTime => Mathf.Max(0f, _summonCastTime);
 
-    public float CircleRadius => Mathf.Max(0.5f, _circleRadius);
+    public float CircleRadius => Mathf.Max(MinRadius, _circleRadius);
 
-    public float CircleDelay => Mathf.Max(0.05f, _circleDelay);
+    public float CircleDelay => Mathf.Max(MinDelay, _circleDelay);
 
     public float CircleDamageMultiplier => Mathf.Max(0f, _circleDamageMultiplier);
 
-    public float SectorRadius => Mathf.Max(0.5f, _sectorRadius);
+    public float SectorRadius => Mathf.Max(MinRadius, _sectorRadius);
 
-    public float SectorHalfAngle => Mathf.Clamp(_sectorAngle, 10f, 180f) * 0.5f;
+    public float SectorHalfAngle => Mathf.Clamp(_sectorAngle, MinAngle, MaxAngle) * HalfAngleFactor;
 
-    public float SectorDelay => Mathf.Max(0.05f, _sectorDelay);
+    public float SectorDelay => Mathf.Max(MinDelay, _sectorDelay);
 
     public float SectorDamageMultiplier => Mathf.Max(0f, _sectorDamageMultiplier);
 
-    public float DashDistance => Mathf.Max(0.5f, _dashDistance);
+    public float DashDistance => Mathf.Max(MinRadius, _dashDistance);
 
-    public float DashWindup => Mathf.Max(0.05f, _dashWindup);
+    public float DashWindup => Mathf.Max(MinDelay, _dashWindup);
 
-    public float DashDuration => Mathf.Max(0.02f, _dashDuration);
+    public float DashDuration => Mathf.Max(MinDuration, _dashDuration);
 
-    public float DashHitRadius => Mathf.Max(0.1f, _dashHitRadius);
+    public float DashHitRadius => Mathf.Max(MinHitRadius, _dashHitRadius);
 
     public float DashDamageMultiplier => Mathf.Max(0f, _dashDamageMultiplier);
 
@@ -96,9 +106,9 @@ public sealed class BossSettings
 
     public EnemyArchetype[] SummonArchetypes => _summonArchetypes;
 
-    public float SummonRadius => Mathf.Max(0.5f, _summonRadius);
+    public float SummonRadius => Mathf.Max(MinRadius, _summonRadius);
 
     public float SummonArenaInset => Mathf.Max(0f, _summonArenaInset);
 
-    public float SummonHealthScale => Mathf.Max(0.1f, _summonHealthScale);
+    public float SummonHealthScale => Mathf.Max(MinHealthScale, _summonHealthScale);
 }

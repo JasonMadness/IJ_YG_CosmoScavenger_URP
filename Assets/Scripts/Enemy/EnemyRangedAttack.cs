@@ -26,6 +26,24 @@ public class EnemyRangedAttack : MonoBehaviour
         _baseAttackInterval = _attackInterval;
     }
 
+    private void Update()
+    {
+        if (_projectilePool == null || _targetHealth == null || _targetHealth.CurrentHealth <= 0f)
+            return;
+
+        if (Time.time < _nextAttackTime)
+            return;
+
+        if (GetFlatDistance() > _attackRange)
+            return;
+
+        if (TryShoot() == false)
+            return;
+
+        _nextAttackTime = Time.time + _attackInterval;
+        TargetAttacked?.Invoke();
+    }
+
     public void SetTarget(Health targetHealth)
     {
         _targetHealth = targetHealth;
@@ -51,24 +69,6 @@ public class EnemyRangedAttack : MonoBehaviour
             multiplier = 1f;
 
         _attackInterval = _baseAttackInterval / multiplier;
-    }
-
-    private void Update()
-    {
-        if (_projectilePool == null || _targetHealth == null || _targetHealth.CurrentHealth <= 0f)
-            return;
-
-        if (Time.time < _nextAttackTime)
-            return;
-
-        if (GetFlatDistance() > _attackRange)
-            return;
-
-        if (!TryShoot())
-            return;
-
-        _nextAttackTime = Time.time + _attackInterval;
-        TargetAttacked?.Invoke();
     }
 
     private bool TryShoot()

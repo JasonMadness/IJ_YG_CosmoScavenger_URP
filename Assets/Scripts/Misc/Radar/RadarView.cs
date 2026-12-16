@@ -71,8 +71,6 @@ public sealed class RadarView : MonoBehaviour
 
     private Vector2 GetRadarDirection(Vector3 toEnemyNormalized)
     {
-        // Радар привязан к миру: верх — +Z, право — +X.
-        // Камера фиксирована по yaw, поэтому это совпадает с направлением на экране.
         return new Vector2(toEnemyNormalized.x, toEnemyNormalized.z);
     }
 }

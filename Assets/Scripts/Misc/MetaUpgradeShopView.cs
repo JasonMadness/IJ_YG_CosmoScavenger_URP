@@ -2,9 +2,6 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>
-/// Панель магазина перманентных улучшений в главном меню.
-/// </summary>
 public sealed class MetaUpgradeShopView : MonoBehaviour
 {
     [SerializeField] private MetaUpgradeCatalog _catalog;
@@ -18,12 +15,6 @@ public sealed class MetaUpgradeShopView : MonoBehaviour
     {
         if (_closeButton != null)
             _closeButton.onClick.AddListener(Close);
-    }
-
-    private void OnDestroy()
-    {
-        if (_closeButton != null)
-            _closeButton.onClick.RemoveListener(Close);
     }
 
     private void OnEnable()
@@ -40,6 +31,12 @@ public sealed class MetaUpgradeShopView : MonoBehaviour
     {
         if (_progression != null)
             _progression.Changed -= Refresh;
+    }
+
+    private void OnDestroy()
+    {
+        if (_closeButton != null)
+            _closeButton.onClick.RemoveListener(Close);
     }
 
     private void Refresh()

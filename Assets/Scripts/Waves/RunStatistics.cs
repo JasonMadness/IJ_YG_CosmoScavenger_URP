@@ -1,7 +1,3 @@
-/// <summary>
-/// Статистика текущего забега: убийства, элитные убийства и фактически пройденные волны.
-/// Не зависит от Unity, сбрасывается вместе со сценой.
-/// </summary>
 public sealed class RunStatistics
 {
     public int Kills { get; private set; }

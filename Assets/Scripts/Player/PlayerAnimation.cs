@@ -2,7 +2,7 @@ using UnityEngine;
 
 public class PlayerAnimation : MonoBehaviour
 {
-    private readonly int SpeedHash = Animator.StringToHash("Speed");
+    private static readonly int SpeedHash = Animator.StringToHash("Speed");
 
     [SerializeField] private Animator _animator;
     [SerializeField] private PlayerMover _mover;

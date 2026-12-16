@@ -1,9 +1,6 @@
 using System;
 using UnityEngine;
 
-/// <summary>
-/// Настройки награды за забег. Значения задаются в инспекторе.
-/// </summary>
 [Serializable]
 public sealed class RunRewardSettings
 {

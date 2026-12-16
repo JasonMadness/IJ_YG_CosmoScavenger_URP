@@ -1,9 +1,5 @@
 using System;
 
-/// <summary>
-/// Откладывает сохранение: вызывает переданное действие не чаще одного раза за <paramref name="delay"/>.
-/// Не зависит от Unity, время передаётся извне — так класс легко тестировать.
-/// </summary>
 public sealed class DebouncedSaveScheduler
 {
     private readonly Action _save;
@@ -20,9 +16,6 @@ public sealed class DebouncedSaveScheduler
 
     public bool HasPendingChanges => _isDirty;
 
-    /// <summary>
-    /// Помечает состояние изменённым. Повторные вызовы не отодвигают момент сохранения.
-    /// </summary>
     public void MarkDirty(float now)
     {
         if (_isDirty)
@@ -40,7 +33,7 @@ public sealed class DebouncedSaveScheduler
 
     public void Flush()
     {
-        if (!_isDirty)
+        if (_isDirty == false)
             return;
 
         _save();

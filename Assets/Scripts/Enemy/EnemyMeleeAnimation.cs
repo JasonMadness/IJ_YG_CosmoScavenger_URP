@@ -1,7 +1,5 @@
 using UnityEngine;
 
-// Передаёт аниматору модели скорость перемещения и запускает анимацию атаки.
-// Атаку сообщает EnemyMeleeAttack через событие TargetAttacked.
 public class EnemyMeleeAnimation : MonoBehaviour
 {
     private const string AttackParameter = "Attack";
@@ -49,7 +47,7 @@ public class EnemyMeleeAnimation : MonoBehaviour
 
     public void PlayAttack()
     {
-        if (_animator == null || !_hasAttackParameter)
+        if (_animator == null || _hasAttackParameter == false)
             return;
 
         _animator.SetTrigger(AttackParameter);
@@ -57,7 +55,7 @@ public class EnemyMeleeAnimation : MonoBehaviour
 
     private void UpdateSpeed()
     {
-        if (_animator == null || !_hasSpeedParameter)
+        if (_animator == null || _hasSpeedParameter == false)
             return;
 
         Vector3 delta = transform.position - _lastPosition;

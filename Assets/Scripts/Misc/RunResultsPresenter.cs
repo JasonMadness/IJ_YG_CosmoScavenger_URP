@@ -2,14 +2,11 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-/// <summary>
-/// Экран результатов забега: начисляет мета-награду ровно один раз
-/// и предлагает начать заново или вернуться в меню.
-/// </summary>
 public sealed class RunResultsPresenter : MonoBehaviour
 {
     private const float PausedTimeScale = 0f;
     private const float NormalTimeScale = 1f;
+    private const float PercentMultiplier = 100f;
 
     [Header("Ссылки")]
     [SerializeField] private Waves _waves;
@@ -65,6 +62,12 @@ public sealed class RunResultsPresenter : MonoBehaviour
             _waves.Ended -= HandleRunEnded;
     }
 
+    private static void LoadScene(string sceneName)
+    {
+        Time.timeScale = NormalTimeScale;
+        SceneManager.LoadScene(sceneName);
+    }
+
     private void HandleRunEnded(bool victory)
     {
         if (_rewardGranted)
@@ -72,7 +75,6 @@ public sealed class RunResultsPresenter : MonoBehaviour
 
         _rewardGranted = true;
 
-        // Панель выбора улучшения не должна перекрывать результаты и снимать паузу.
         if (_upgradeSelection != null)
             _upgradeSelection.Hide();
 
@@ -139,7 +141,7 @@ public sealed class RunResultsPresenter : MonoBehaviour
         if (progression == null)
             return "Мета-прогрессия недоступна";
 
-        int percent = Mathf.RoundToInt(progression.ExperienceProgress * 100f);
+        int percent = Mathf.RoundToInt(progression.ExperienceProgress * PercentMultiplier);
 
         string text = "Мета-уровень: " + progression.MetaLevel + "\n"
                       + "Опыт: " + progression.CurrentExperience + " / " + progression.RequiredExperience
@@ -158,12 +160,5 @@ public sealed class RunResultsPresenter : MonoBehaviour
     private void ReturnToMenu()
     {
         LoadScene(_menuSceneName);
-    }
-
-    private static void LoadScene(string sceneName)
-    {
-        // В MenuScene может не быть Pause, поэтому время восстанавливаем здесь.
-        Time.timeScale = NormalTimeScale;
-        SceneManager.LoadScene(sceneName);
     }
 }

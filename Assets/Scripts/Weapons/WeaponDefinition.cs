@@ -4,6 +4,9 @@ using UnityEngine;
 [CreateAssetMenu(fileName = "WeaponDefinition", menuName = "Weapons/WeaponDefinition")]
 public class WeaponDefinition : ScriptableObject
 {
+    private const float MinShootDelay = 0.01f;
+    private const float MinProjectileSpeed = 0.1f;
+
     [SerializeField] private string _title = "Оружие";
     [SerializeField] private float _minDamage = 3f;
     [SerializeField] private float _maxDamage = 7f;
@@ -28,9 +31,9 @@ public class WeaponDefinition : ScriptableObject
 
     public float MaxDamage => Mathf.Max(_minDamage, _maxDamage);
 
-    public float ShootDelay => Mathf.Max(0.01f, _shootDelay);
+    public float ShootDelay => Mathf.Max(MinShootDelay, _shootDelay);
 
-    public float ProjectileSpeed => Mathf.Max(0.1f, _projectileSpeed);
+    public float ProjectileSpeed => Mathf.Max(MinProjectileSpeed, _projectileSpeed);
 
     public int ProjectileCount => Mathf.Max(1, _projectileCount);
 
@@ -40,7 +43,7 @@ public class WeaponDefinition : ScriptableObject
 
     public int MagazineSize => Mathf.Max(1, _magazineSize);
 
-    public float ReloadDuration => Mathf.Max(0.01f, _reloadDuration);
+    public float ReloadDuration => Mathf.Max(MinShootDelay, _reloadDuration);
 
     public GameObject ModelPrefab => _modelPrefab;
 

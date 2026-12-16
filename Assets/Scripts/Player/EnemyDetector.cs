@@ -31,6 +31,12 @@ public class EnemyDetector : MonoBehaviour
         DetectClosestEnemy();
     }
 
+    private void OnDrawGizmosSelected()
+    {
+        Gizmos.color = Color.red;
+        Gizmos.DrawWireSphere(transform.position, _radius);
+    }
+
     public void DetectClosestEnemy()
     {
         int count = Physics.OverlapSphereNonAlloc(
@@ -59,21 +65,12 @@ public class EnemyDetector : MonoBehaviour
         ClosestEnemyDetected?.Invoke(closestEnemy);
     }
 
-    /// <summary>
-    /// Увеличивает радиус на долю базового (настроенного в Inspector) радиуса.
-    /// </summary>
     public void IncreaseRadius(float percent)
     {
-        if (!(percent > 0f) || float.IsInfinity(percent))
+        if ((percent > 0f) == false || float.IsInfinity(percent))
             return;
 
         _radius += _baseRadius * percent;
         RadiusChanged?.Invoke();
-    }
-
-    private void OnDrawGizmosSelected()
-    {
-        Gizmos.color = Color.red;
-        Gizmos.DrawWireSphere(transform.position, _radius);
     }
 }

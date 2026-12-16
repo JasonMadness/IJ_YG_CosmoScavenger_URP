@@ -7,11 +7,46 @@ public class Projectile : MonoBehaviour
     [SerializeField] private Rigidbody _rigidbody;
 
     private readonly HashSet<Enemy> _hitEnemies = new();
+
     private float _damage;
     private float _damageRoll01;
     private int _pierceRemaining;
     private ProjectilePool _pool;
     private bool _isReleased;
+
+    private void FixedUpdate()
+    {
+        _rigidbody.velocity = transform.forward * _speed;
+    }
+
+    private void OnTriggerEnter(Collider other)
+    {
+        if (_isReleased)
+            return;
+
+        if (other.GetComponentInParent<Player>() != null)
+            return;
+
+        Enemy enemy = other.GetComponentInParent<Enemy>();
+
+        if (enemy != null)
+        {
+            if (_hitEnemies.Add(enemy) == false)
+                return;
+
+            Vector3 damageNumberPosition = enemy.GetDamageNumberPosition();
+            enemy.TakeDamage(_damage);
+            DamageNumberSpawner.Show(damageNumberPosition, _damage, _damageRoll01);
+
+            if (_pierceRemaining > 0)
+            {
+                _pierceRemaining--;
+                return;
+            }
+        }
+
+        Release();
+    }
 
     public void Initialize(ProjectilePool pool)
     {
@@ -36,40 +71,6 @@ public class Projectile : MonoBehaviour
     public void SetPierce(int pierce)
     {
         _pierceRemaining = Mathf.Max(0, pierce);
-    }
-
-    private void FixedUpdate()
-    {
-        _rigidbody.velocity = transform.forward * _speed;
-    }
-
-    private void OnTriggerEnter(Collider other)
-    {
-        if (_isReleased)
-            return;
-
-        if (other.GetComponentInParent<Player>() != null)
-            return;
-
-        Enemy enemy = other.GetComponentInParent<Enemy>();
-
-        if (enemy != null)
-        {
-            if (!_hitEnemies.Add(enemy))
-                return;
-
-            Vector3 damageNumberPosition = enemy.GetDamageNumberPosition();
-            enemy.TakeDamage(_damage);
-            DamageNumberSpawner.Show(damageNumberPosition, _damage, _damageRoll01);
-
-            if (_pierceRemaining > 0)
-            {
-                _pierceRemaining--;
-                return;
-            }
-        }
-
-        Release();
     }
 
     private void Release()

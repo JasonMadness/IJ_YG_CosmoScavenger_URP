@@ -1,8 +1,5 @@
 using System;
 
-/// <summary>
-/// Чистый расчёт награды за забег: без сцены, UI и MetaProgression.
-/// </summary>
 public static class RunRewardCalculator
 {
     public static RunReward Calculate(

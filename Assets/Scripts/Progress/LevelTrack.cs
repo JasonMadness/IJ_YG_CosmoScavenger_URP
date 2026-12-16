@@ -1,9 +1,5 @@
 using System;
 
-/// <summary>
-/// Кривая уровней: накопление опыта и повышение уровня.
-/// Не зависит от Unity и переиспользуется разными системами прогресса.
-/// </summary>
 public sealed class LevelTrack
 {
     private readonly int _initialLevel;
@@ -49,9 +45,6 @@ public sealed class LevelTrack
         }
     }
 
-    /// <summary>
-    /// Сбрасывает прогресс к базовому состоянию.
-    /// </summary>
     public void Reset()
     {
         Level = _initialLevel;
@@ -59,9 +52,6 @@ public sealed class LevelTrack
         CurrentExperience = 0;
     }
 
-    /// <summary>
-    /// Восстанавливает состояние из сохранения, приводя его к допустимым значениям.
-    /// </summary>
     public void Restore(int level, int currentExperience, int requiredExperience)
     {
         Level = Math.Max(1, level);

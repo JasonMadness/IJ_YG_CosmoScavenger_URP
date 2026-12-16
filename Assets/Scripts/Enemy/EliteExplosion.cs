@@ -1,14 +1,18 @@
 using UnityEngine;
 using UnityEngine.Rendering;
 
-/// <summary>
-/// Взрыв элитного врага: расширяющееся кольцо-телеграф и урон по площади через задержку.
-/// </summary>
 public sealed class EliteExplosion : MonoBehaviour
 {
     private const int Segments = 48;
     private const float RingHeight = 0.06f;
     private const float RingWidth = 0.12f;
+    private const float MinDelay = 0.01f;
+    private const float StartRadiusScale = 0.35f;
+    private const float StartAlpha = 0.85f;
+    private const float EndAlpha = 0.15f;
+    private const float FullCircleRadians = Mathf.PI * 2f;
+
+    private static readonly Color RingColor = new Color(1f, 0.4f, 0.1f, StartAlpha);
 
     private float _radius;
     private float _damage;
@@ -18,6 +22,34 @@ public sealed class EliteExplosion : MonoBehaviour
     private LineRenderer _ring;
     private Material _ringMaterial;
     private bool _damaged;
+
+    private void Update()
+    {
+        _elapsed += Time.deltaTime;
+
+        float progress = Mathf.Clamp01(_elapsed / _delay);
+        UpdateRing(progress);
+
+        Color color = new Color(RingColor.r, RingColor.g, RingColor.b, Mathf.Lerp(StartAlpha, EndAlpha, progress));
+        ApplyColor(color);
+
+        if (_elapsed < _delay)
+            return;
+
+        if (_damaged == false)
+        {
+            _damaged = true;
+            DealDamage();
+        }
+
+        Destroy(gameObject);
+    }
+
+    private void OnDestroy()
+    {
+        if (_ringMaterial != null)
+            Destroy(_ringMaterial);
+    }
 
     public static void Spawn(Vector3 position, float radius, float damage, float delay, Health target)
     {
@@ -32,7 +64,7 @@ public sealed class EliteExplosion : MonoBehaviour
     {
         _radius = radius;
         _damage = damage;
-        _delay = Mathf.Max(0.01f, delay);
+        _delay = Mathf.Max(MinDelay, delay);
         _target = target;
 
         _ring = gameObject.AddComponent<LineRenderer>();
@@ -52,32 +84,10 @@ public sealed class EliteExplosion : MonoBehaviour
         {
             _ringMaterial = new Material(shader);
             _ring.material = _ringMaterial;
-            ApplyColor(new Color(1f, 0.4f, 0.1f, 0.85f));
+            ApplyColor(RingColor);
         }
 
         UpdateRing(0f);
-    }
-
-    private void Update()
-    {
-        _elapsed += Time.deltaTime;
-
-        float progress = Mathf.Clamp01(_elapsed / _delay);
-        UpdateRing(progress);
-
-        Color color = new Color(1f, 0.4f, 0.1f, Mathf.Lerp(0.85f, 0.15f, progress));
-        ApplyColor(color);
-
-        if (_elapsed < _delay)
-            return;
-
-        if (!_damaged)
-        {
-            _damaged = true;
-            DealDamage();
-        }
-
-        Destroy(gameObject);
     }
 
     private void ApplyColor(Color color)
@@ -94,11 +104,11 @@ public sealed class EliteExplosion : MonoBehaviour
         if (_ring == null)
             return;
 
-        float currentRadius = Mathf.Lerp(_radius * 0.35f, _radius, progress);
+        float currentRadius = Mathf.Lerp(_radius * StartRadiusScale, _radius, progress);
 
         for (int i = 0; i < Segments; i++)
         {
-            float angle = (i / (float)Segments) * Mathf.PI * 2f;
+            float angle = (i / (float)Segments) * FullCircleRadians;
             Vector3 point = new Vector3(
                 Mathf.Cos(angle) * currentRadius,
                 RingHeight,
@@ -120,11 +130,5 @@ public sealed class EliteExplosion : MonoBehaviour
             return;
 
         _target.TakeDamage(_damage);
-    }
-
-    private void OnDestroy()
-    {
-        if (_ringMaterial != null)
-            Destroy(_ringMaterial);
     }
 }

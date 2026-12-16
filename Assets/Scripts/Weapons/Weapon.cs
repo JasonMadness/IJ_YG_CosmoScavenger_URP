@@ -8,6 +8,12 @@ public class Weapon : MonoBehaviour
     private const float MinReloadDelayMultiplier = 0.1f;
     private const float MultiProjectileSpreadStep = 8f;
     private const float CritMultiplier = 2f;
+    private const float MinAimSqrMagnitude = 0.0001f;
+    private const float MinReloadDurationEpsilon = 0.0001f;
+    private const float SpreadHalfFactor = 0.5f;
+    private const float DefaultShootDelay = 1f;
+    private const float DefaultReloadDuration = 2f;
+    private const int DefaultProjectileCount = 1;
 
     [SerializeField] private WeaponDefinition _definition;
     [SerializeField] private Transform _shootPoint;
@@ -31,11 +37,11 @@ public class Weapon : MonoBehaviour
 
     public WeaponDefinition Definition => _definition;
 
-    public float CurrentShootDelay => (_definition != null ? _definition.ShootDelay : 1f) * _shootDelayMultiplier;
+    public float CurrentShootDelay => (_definition != null ? _definition.ShootDelay : DefaultShootDelay) * _shootDelayMultiplier;
 
-    public float MinShootDelay => (_definition != null ? _definition.ShootDelay : 1f) * MinShootDelayMultiplier;
+    public float MinShootDelay => (_definition != null ? _definition.ShootDelay : DefaultShootDelay) * MinShootDelayMultiplier;
 
-    public int ProjectileCount => _definition != null ? _definition.ProjectileCount : 1;
+    public int ProjectileCount => _definition != null ? _definition.ProjectileCount : DefaultProjectileCount;
 
     public int Pierce => (_definition != null ? _definition.Pierce : 0) + _bonusPierce;
 
@@ -51,12 +57,12 @@ public class Weapon : MonoBehaviour
 
     public bool IsReloading => _isReloading;
 
-    public float CurrentReloadDuration => (_definition != null ? _definition.ReloadDuration : 2f) * _reloadDelayMultiplier;
+    public float CurrentReloadDuration => (_definition != null ? _definition.ReloadDuration : DefaultReloadDuration) * _reloadDelayMultiplier;
 
-    public float MinReloadDuration => (_definition != null ? _definition.ReloadDuration : 2f) * MinReloadDelayMultiplier;
+    public float MinReloadDuration => (_definition != null ? _definition.ReloadDuration : DefaultReloadDuration) * MinReloadDelayMultiplier;
 
     public float ReloadProgress => _isReloading
-        ? Mathf.Clamp01((Time.time - _reloadStartTime) / Mathf.Max(0.0001f, CurrentReloadDuration))
+        ? Mathf.Clamp01((Time.time - _reloadStartTime) / Mathf.Max(MinReloadDurationEpsilon, CurrentReloadDuration))
         : 0f;
 
     private void Awake()
@@ -68,7 +74,7 @@ public class Weapon : MonoBehaviour
 
     private void Update()
     {
-        if (!_isReloading)
+        if (_isReloading == false)
             return;
 
         if (Time.time < _reloadStartTime + CurrentReloadDuration)
@@ -182,12 +188,15 @@ public class Weapon : MonoBehaviour
             if (projectileCount <= 1)
             {
                 angleOffset = spread > 0f
-                    ? UnityEngine.Random.Range(-spread * 0.5f, spread * 0.5f)
+                    ? UnityEngine.Random.Range(-spread * SpreadHalfFactor, spread * SpreadHalfFactor)
                     : 0f;
             }
             else
             {
-                angleOffset = Mathf.Lerp(-spread * 0.5f, spread * 0.5f, i / (float)(projectileCount - 1));
+                angleOffset = Mathf.Lerp(
+                    -spread * SpreadHalfFactor,
+                    spread * SpreadHalfFactor,
+                    i / (float)(projectileCount - 1));
             }
 
             float damageRoll = UnityEngine.Random.Range(_definition.MinDamage, _definition.MaxDamage);
@@ -213,6 +222,14 @@ public class Weapon : MonoBehaviour
 
         if (_currentAmmo <= 0)
             BeginReload();
+    }
+
+    private static void SetLayerRecursively(GameObject target, int layer)
+    {
+        target.layer = layer;
+
+        foreach (Transform child in target.transform)
+            SetLayerRecursively(child.gameObject, layer);
     }
 
     private void ResetMagazine()
@@ -248,7 +265,7 @@ public class Weapon : MonoBehaviour
     {
         Vector3 toTarget = _target.position - _shootPoint.position;
 
-        if (toTarget.sqrMagnitude < 0.0001f)
+        if (toTarget.sqrMagnitude < MinAimSqrMagnitude)
             return _shootPoint.rotation;
 
         return Quaternion.LookRotation(toTarget);
@@ -289,13 +306,5 @@ public class Weapon : MonoBehaviour
 
             child.gameObject.SetActive(false);
         }
-    }
-
-    private static void SetLayerRecursively(GameObject target, int layer)
-    {
-        target.layer = layer;
-
-        foreach (Transform child in target.transform)
-            SetLayerRecursively(child.gameObject, layer);
     }
 }

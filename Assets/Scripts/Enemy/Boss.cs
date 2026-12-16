@@ -1,30 +1,47 @@
 using System;
 using UnityEngine;
 
-/// <summary>
-/// Стейт-машина боя с боссом: фазы по здоровью, телеграфируемые атаки по площади,
-/// рывок к игроку и вызов аддов на половине здоровья.
-/// </summary>
+public enum BossState
+{
+    Dormant,
+    Chase,
+    Telegraph,
+    DashWindup,
+    Dash,
+    Summon,
+    Recover,
+    Dead
+}
+
+public enum BossAbility
+{
+    Circle,
+    Sector,
+    Dash
+}
+
+public enum BossPhase
+{
+    First,
+    Second,
+    Third
+}
+
 public sealed class Boss : MonoBehaviour
 {
-    private enum State
-    {
-        Dormant,
-        Chase,
-        Telegraph,
-        DashWindup,
-        Dash,
-        Summon,
-        Recover,
-        Dead
-    }
-
-    private enum Ability
-    {
-        Circle,
-        Sector,
-        Dash
-    }
+    private const float PhaseChangeCooldownCap = 0.8f;
+    private const float PhaseChangeRecoverCap = 0.2f;
+    private const float SectorRangeFactor = 0.9f;
+    private const int Phase2AbilityCycle = 2;
+    private const int Phase3AbilityCycle = 3;
+    private const float MinDirectionSqrMagnitude = 0.0001f;
+    private const float MinDashLength = 0.05f;
+    private const float MinDashHalfAngle = 4f;
+    private const float MaxDashHalfAngle = 45f;
+    private const float FullCircleDegrees = 360f;
+    private const float MinMeleeDamage = 1f;
+    private const float FallbackMeleeDamage = 10f;
+    private const float MinSegmentLengthSqr = 0.000001f;
 
     private Enemy _enemy;
     private Health _health;
@@ -37,8 +54,8 @@ public sealed class Boss : MonoBehaviour
     private Bounds _arenaBounds;
     private Func<EnemyArchetype, Vector3, Enemy> _summonAdd;
 
-    private State _state = State.Dormant;
-    private int _phase = 1;
+    private BossState _state = BossState.Dormant;
+    private BossPhase _phase = BossPhase.First;
     private float _stateTimer;
     private float _abilityTimer;
     private int _abilityIndex;
@@ -58,6 +75,57 @@ public sealed class Boss : MonoBehaviour
         _health = GetComponent<Health>();
         _meleeAttack = GetComponent<EnemyMeleeAttack>();
         _meleeAnimation = GetComponent<EnemyMeleeAnimation>();
+    }
+
+    private void Update()
+    {
+        if (_initialized == false || _state == BossState.Dead)
+            return;
+
+        if (_player == null || _playerHealth == null || _playerHealth.CurrentHealth <= 0f)
+        {
+            CancelTelegraph();
+            SetBaseBehaviourEnabled(false);
+            return;
+        }
+
+        if (_enemy.IsSpawned == false)
+            return;
+
+        UpdatePhaseAndSummon();
+
+        switch (_state)
+        {
+            case BossState.Chase:
+                TickChase();
+                break;
+            case BossState.Telegraph:
+                TickTelegraph();
+                break;
+            case BossState.DashWindup:
+                TickDashWindup();
+                break;
+            case BossState.Dash:
+                TickDash();
+                break;
+            case BossState.Summon:
+                TickSummon();
+                break;
+            case BossState.Recover:
+                TickRecover();
+                break;
+        }
+    }
+
+    private void OnDisable()
+    {
+        CancelTelegraph();
+
+        if (_health != null)
+            _health.Died -= HandleDied;
+
+        if (_initialized && _state != BossState.Dead)
+            SetBaseBehaviourEnabled(false);
     }
 
     public void Initialize(
@@ -86,73 +154,37 @@ public sealed class Boss : MonoBehaviour
         EnterChase();
     }
 
-    private void Update()
+    private static float DistancePointToSegmentFlat(Vector3 point, Vector3 segmentStart, Vector3 segmentEnd)
     {
-        if (!_initialized || _state == State.Dead)
-            return;
+        Vector2 p = new Vector2(point.x, point.z);
+        Vector2 a = new Vector2(segmentStart.x, segmentStart.z);
+        Vector2 b = new Vector2(segmentEnd.x, segmentEnd.z);
+        Vector2 ab = b - a;
+        float lengthSquared = ab.sqrMagnitude;
 
-        if (_player == null || _playerHealth == null || _playerHealth.CurrentHealth <= 0f)
-        {
-            CancelTelegraph();
-            SetBaseBehaviourEnabled(false);
-            return;
-        }
+        if (lengthSquared <= MinSegmentLengthSqr)
+            return Vector2.Distance(p, a);
 
-        if (!_enemy.IsSpawned)
-            return;
-
-        UpdatePhaseAndSummon();
-
-        switch (_state)
-        {
-            case State.Chase:
-                TickChase();
-                break;
-            case State.Telegraph:
-                TickTelegraph();
-                break;
-            case State.DashWindup:
-                TickDashWindup();
-                break;
-            case State.Dash:
-                TickDash();
-                break;
-            case State.Summon:
-                TickSummon();
-                break;
-            case State.Recover:
-                TickRecover();
-                break;
-        }
-    }
-
-    private void OnDisable()
-    {
-        CancelTelegraph();
-
-        if (_health != null)
-            _health.Died -= HandleDied;
-
-        if (_initialized && _state != State.Dead)
-            SetBaseBehaviourEnabled(false);
+        float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / lengthSquared);
+        return Vector2.Distance(p, a + ab * t);
     }
 
     private void UpdatePhaseAndSummon()
     {
         float healthPercent = GetHealthPercent();
-        int phase = ResolvePhase(healthPercent);
+        BossPhase phase = ResolvePhase(healthPercent);
 
         if (phase > _phase)
         {
             _phase = phase;
 
-            if (_state == State.Chase)
-                _abilityTimer = Mathf.Min(_abilityTimer, 0.8f);
-            else if (_state == State.Recover)
-                _stateTimer = Mathf.Min(_stateTimer, 0.2f);
+            if (_state == BossState.Chase)
+                _abilityTimer = Mathf.Min(_abilityTimer, PhaseChangeCooldownCap);
+            else if (_state == BossState.Recover)
+                _stateTimer = Mathf.Min(_stateTimer, PhaseChangeRecoverCap);
         }
 
-        if (!_addsSummoned && !_summonPending && healthPercent <= _settings.SummonThreshold)
+        if (_addsSummoned == false && _summonPending == false && healthPercent <= _settings.SummonThreshold)
             _summonPending = true;
     }
 
@@ -176,39 +208,41 @@ public sealed class Boss : MonoBehaviour
     {
         switch (ChooseAbility())
         {
-            case Ability.Circle:
+            case BossAbility.Circle:
                 StartCircle();
                 break;
-            case Ability.Sector:
+            case BossAbility.Sector:
                 StartSector();
                 break;
-            case Ability.Dash:
+            case BossAbility.Dash:
                 StartDash();
                 break;
         }
     }
 
-    private Ability ChooseAbility()
+    private BossAbility ChooseAbility()
     {
         _abilityIndex++;
         float distance = FlatDistanceToPlayer();
-        bool playerInSectorRange = distance <= _settings.SectorRadius * 0.9f;
+        bool playerInSectorRange = distance <= _settings.SectorRadius * SectorRangeFactor;
 
         switch (_phase)
         {
-            case 1:
-                return Ability.Circle;
-            case 2:
-                return _abilityIndex % 2 == 0 && playerInSectorRange ? Ability.Sector : Ability.Circle;
+            case BossPhase.First:
+                return BossAbility.Circle;
+            case BossPhase.Second:
+                return _abilityIndex % Phase2AbilityCycle == 0 && playerInSectorRange
+                    ? BossAbility.Sector
+                    : BossAbility.Circle;
             default:
-                switch (_abilityIndex % 3)
+                switch (_abilityIndex % Phase3AbilityCycle)
                 {
                     case 0:
-                        return Ability.Circle;
+                        return BossAbility.Circle;
                     case 1:
-                        return playerInSectorRange ? Ability.Sector : Ability.Circle;
+                        return playerInSectorRange ? BossAbility.Sector : BossAbility.Circle;
                     default:
-                        return Ability.Dash;
+                        return BossAbility.Dash;
                 }
         }
     }
@@ -228,7 +262,7 @@ public sealed class Boss : MonoBehaviour
             _playerHealth,
             transform));
 
-        _state = State.Telegraph;
+        _state = BossState.Telegraph;
         _stateTimer = _settings.CircleDelay;
         PlayAttackAnimation();
     }
@@ -239,7 +273,7 @@ public sealed class Boss : MonoBehaviour
 
         Vector3 direction = GetFlatDirectionToPlayer();
 
-        if (direction.sqrMagnitude < 0.0001f)
+        if (direction.sqrMagnitude < MinDirectionSqrMagnitude)
             direction = GetFlatForward();
 
         transform.rotation = Quaternion.LookRotation(direction, Vector3.up);
@@ -257,7 +291,7 @@ public sealed class Boss : MonoBehaviour
             _playerHealth,
             transform));
 
-        _state = State.Telegraph;
+        _state = BossState.Telegraph;
         _stateTimer = _settings.SectorDelay;
         PlayAttackAnimation();
     }
@@ -279,7 +313,7 @@ public sealed class Boss : MonoBehaviour
 
         Vector3 direction = GetFlatDirectionToPlayer();
 
-        if (direction.sqrMagnitude < 0.0001f)
+        if (direction.sqrMagnitude < MinDirectionSqrMagnitude)
             direction = GetFlatForward();
 
         transform.rotation = Quaternion.LookRotation(direction, Vector3.up);
@@ -292,7 +326,7 @@ public sealed class Boss : MonoBehaviour
 
         float dashLength = Vector3.Distance(_dashStart, _dashEnd);
 
-        if (dashLength <= 0.05f)
+        if (dashLength <= MinDashLength)
         {
             EnterRecover();
             return;
@@ -300,7 +334,7 @@ public sealed class Boss : MonoBehaviour
 
         Vector3 origin = new Vector3(_dashStart.x, GetGroundY(), _dashStart.z);
         float halfAngle = Mathf.Atan2(_settings.DashHitRadius, dashLength) * Mathf.Rad2Deg;
-        halfAngle = Mathf.Clamp(halfAngle, 4f, 45f);
+        halfAngle = Mathf.Clamp(halfAngle, MinDashHalfAngle, MaxDashHalfAngle);
 
         SpawnTelegraph(GroundTelegraph.SpawnSector(
             origin,
@@ -312,7 +346,7 @@ public sealed class Boss : MonoBehaviour
             null,
             transform));
 
-        _state = State.DashWindup;
+        _state = BossState.DashWindup;
         _stateTimer = _settings.DashWindup;
         PlayAttackAnimation();
     }
@@ -325,7 +359,7 @@ public sealed class Boss : MonoBehaviour
             return;
 
         CancelTelegraph();
-        _state = State.Dash;
+        _state = BossState.Dash;
         _dashTimer = 0f;
         _dashHit = false;
     }
@@ -342,7 +376,7 @@ public sealed class Boss : MonoBehaviour
         next.y = _dashStart.y;
         transform.position = next;
 
-        if (!_dashHit && _playerHealth != null && _playerHealth.CurrentHealth > 0f)
+        if (_dashHit == false && _playerHealth != null && _playerHealth.CurrentHealth > 0f)
         {
             float distance = DistancePointToSegmentFlat(_player.position, previous, next);
 
@@ -361,7 +395,7 @@ public sealed class Boss : MonoBehaviour
     {
         _summonPending = false;
         _addsSummoned = true;
-        _state = State.Summon;
+        _state = BossState.Summon;
         _stateTimer = _settings.SummonCastTime;
         SetBaseBehaviourEnabled(false);
         PlayAttackAnimation();
@@ -388,11 +422,11 @@ public sealed class Boss : MonoBehaviour
         if (archetypes == null || archetypes.Length == 0)
             return;
 
-        float startAngle = UnityEngine.Random.Range(0f, 360f);
+        float startAngle = UnityEngine.Random.Range(0f, FullCircleDegrees);
 
         for (int i = 0; i < archetypes.Length; i++)
         {
-            float angle = (startAngle + i * (360f / archetypes.Length)) * Mathf.Deg2Rad;
+            float angle = (startAngle + i * (FullCircleDegrees / archetypes.Length)) * Mathf.Deg2Rad;
             Vector3 offset = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * _settings.SummonRadius;
             Vector3 position = ClampToArenaXZ(transform.position + offset, _settings.SummonArenaInset);
             _summonAdd(archetypes[i], position);
@@ -401,7 +435,7 @@ public sealed class Boss : MonoBehaviour
 
     private void EnterRecover()
     {
-        _state = State.Recover;
+        _state = BossState.Recover;
         _stateTimer = _settings.RecoverDuration;
         SetBaseBehaviourEnabled(false);
     }
@@ -425,7 +459,7 @@ public sealed class Boss : MonoBehaviour
 
     private void EnterChase()
     {
-        _state = State.Chase;
+        _state = BossState.Chase;
         SetBaseBehaviourEnabled(true);
     }
 
@@ -433,24 +467,24 @@ public sealed class Boss : MonoBehaviour
     {
         switch (_phase)
         {
-            case 1:
+            case BossPhase.First:
                 return _settings.Phase1Interval;
-            case 2:
+            case BossPhase.Second:
                 return _settings.Phase2Interval;
             default:
                 return _settings.Phase3Interval;
         }
     }
 
-    private int ResolvePhase(float healthPercent)
+    private BossPhase ResolvePhase(float healthPercent)
     {
         if (healthPercent <= _settings.Phase3Threshold)
-            return 3;
+            return BossPhase.Third;
 
         if (healthPercent <= _settings.Phase2Threshold)
-            return 2;
+            return BossPhase.Second;
 
-        return 1;
+        return BossPhase.First;
     }
 
     private float GetHealthPercent()
@@ -463,7 +497,7 @@ public sealed class Boss : MonoBehaviour
 
     private float GetMeleeDamage()
     {
-        return _meleeAttack != null ? Mathf.Max(1f, _meleeAttack.Damage) : 10f;
+        return _meleeAttack != null ? Mathf.Max(MinMeleeDamage, _meleeAttack.Damage) : FallbackMeleeDamage;
     }
 
     private float GetGroundY()
@@ -483,7 +517,7 @@ public sealed class Boss : MonoBehaviour
         Vector3 toPlayer = _player.position - transform.position;
         toPlayer.y = 0f;
 
-        if (toPlayer.sqrMagnitude < 0.0001f)
+        if (toPlayer.sqrMagnitude < MinDirectionSqrMagnitude)
             return Vector3.zero;
 
         return toPlayer.normalized;
@@ -494,7 +528,7 @@ public sealed class Boss : MonoBehaviour
         Vector3 forward = transform.forward;
         forward.y = 0f;
 
-        if (forward.sqrMagnitude < 0.0001f)
+        if (forward.sqrMagnitude < MinDirectionSqrMagnitude)
             return Vector3.forward;
 
         return forward.normalized;
@@ -523,21 +557,6 @@ public sealed class Boss : MonoBehaviour
         position.z = Mathf.Clamp(position.z, minZ, maxZ);
 
         return position;
-    }
-
-    private static float DistancePointToSegmentFlat(Vector3 point, Vector3 segmentStart, Vector3 segmentEnd)
-    {
-        Vector2 p = new Vector2(point.x, point.z);
-        Vector2 a = new Vector2(segmentStart.x, segmentStart.z);
-        Vector2 b = new Vector2(segmentEnd.x, segmentEnd.z);
-        Vector2 ab = b - a;
-        float lengthSquared = ab.sqrMagnitude;
-
-        if (lengthSquared <= 0.000001f)
-            return Vector2.Distance(p, a);
-
-        float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / lengthSquared);
-        return Vector2.Distance(p, a + ab * t);
     }
 
     private void SpawnTelegraph(GroundTelegraph telegraph)
@@ -569,7 +588,7 @@ public sealed class Boss : MonoBehaviour
 
     private void HandleDied()
     {
-        _state = State.Dead;
+        _state = BossState.Dead;
         CancelTelegraph();
         SetBaseBehaviourEnabled(false);
     }

@@ -1,20 +1,20 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+internal sealed class StrayEnemyTrack
+{
+    public float BestDistance = float.MaxValue;
+    public float LastApproachTime;
+}
+
 public sealed class StrayEnemyGuard
 {
-    private sealed class LostTrack
-    {
-        public float BestDistance = float.MaxValue;
-        public float LastApproachTime;
-    }
-
     private readonly EnemyTracker _tracker;
     private readonly Bounds _arenaBounds;
     private readonly float _margin;
     private readonly float _timeout;
     private readonly float _epsilon;
-    private readonly Dictionary<Enemy, LostTrack> _tracks = new();
+    private readonly Dictionary<Enemy, StrayEnemyTrack> _tracks = new();
     private readonly List<Enemy> _expired = new();
 
     public StrayEnemyGuard(EnemyTracker tracker, Bounds arenaBounds, float margin, float timeout, float epsilon)
@@ -24,6 +24,19 @@ public sealed class StrayEnemyGuard
         _margin = margin;
         _timeout = timeout;
         _epsilon = epsilon;
+    }
+
+    public static float DistanceToArena(Vector3 position, Vector3 center, Vector3 extents)
+    {
+        float dx = Mathf.Abs(position.x - center.x) - extents.x;
+        float dz = Mathf.Abs(position.z - center.z) - extents.z;
+
+        if (dx <= 0f && dz <= 0f)
+            return 0f;
+
+        float ox = Mathf.Max(dx, 0f);
+        float oz = Mathf.Max(dz, 0f);
+        return Mathf.Sqrt(ox * ox + oz * oz);
     }
 
     public void Tick(float now)
@@ -53,9 +66,9 @@ public sealed class StrayEnemyGuard
                 continue;
             }
 
-            if (!_tracks.TryGetValue(enemy, out LostTrack track))
+            if (_tracks.TryGetValue(enemy, out StrayEnemyTrack track) == false)
             {
-                _tracks[enemy] = new LostTrack
+                _tracks[enemy] = new StrayEnemyTrack
                 {
                     BestDistance = distance,
                     LastApproachTime = now
@@ -78,7 +91,7 @@ public sealed class StrayEnemyGuard
         {
             Enemy enemy = _expired[i];
 
-            if (enemy == null || !_tracker.IsTracking(enemy))
+            if (enemy == null || _tracker.IsTracking(enemy) == false)
                 continue;
 
             Debug.Log("[Waves] Враг вне арены и не приближается дольше " + _timeout
@@ -102,18 +115,5 @@ public sealed class StrayEnemyGuard
     {
         _tracks.Clear();
         _expired.Clear();
-    }
-
-    public static float DistanceToArena(Vector3 position, Vector3 center, Vector3 extents)
-    {
-        float dx = Mathf.Abs(position.x - center.x) - extents.x;
-        float dz = Mathf.Abs(position.z - center.z) - extents.z;
-
-        if (dx <= 0f && dz <= 0f)
-            return 0f;
-
-        float ox = Mathf.Max(dx, 0f);
-        float oz = Mathf.Max(dz, 0f);
-        return Mathf.Sqrt(ox * ox + oz * oz);
     }
 }

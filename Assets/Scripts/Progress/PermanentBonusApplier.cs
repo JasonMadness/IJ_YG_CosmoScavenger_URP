@@ -26,7 +26,6 @@ public sealed class PermanentBonusApplier : MonoBehaviour
 
         _progression.Changed += OnProgressionChanged;
 
-        // Первое применение ждёт Start: Health.Awake должен успеть запомнить базовое здоровье.
         if (_started)
             Apply(_progression);
     }
@@ -61,8 +60,6 @@ public sealed class PermanentBonusApplier : MonoBehaviour
             return;
         }
 
-        // Бонусы могли быть применены к другому экземпляру игрока — начинаем отсчёт заново,
-        // иначе новый игрок останется без бонусов.
         if (_appliedPlayer != _player)
             ResetAppliedBonuses();
 
@@ -73,8 +70,6 @@ public sealed class PermanentBonusApplier : MonoBehaviour
             _appliedDamage = progression.BonusDamage;
         }
 
-        // Скорость передвижения и атаки в PlayerMover/Weapon перемножаются,
-        // поэтому применяем отношение нового бонуса к уже применённому.
         float moveSpeedPercent = IncreasePercent(_appliedMoveSpeed, progression.BonusMoveSpeed);
         if (moveSpeedPercent != 0f)
         {
@@ -111,17 +106,6 @@ public sealed class PermanentBonusApplier : MonoBehaviour
         }
     }
 
-    private void ResetAppliedBonuses()
-    {
-        _appliedPlayer = _player;
-        _appliedDamage = 0f;
-        _appliedMoveSpeed = 0f;
-        _appliedAttackSpeed = 0f;
-        _appliedArmor = 0f;
-        _appliedHealth = 0f;
-        _appliedDodge = 0f;
-    }
-
     private static float IncreasePercent(float applied, float total)
     {
         float fromFactor = 1f + applied;
@@ -140,5 +124,16 @@ public sealed class PermanentBonusApplier : MonoBehaviour
             return 0f;
 
         return 1f - (1f - total) / fromFactor;
+    }
+
+    private void ResetAppliedBonuses()
+    {
+        _appliedPlayer = _player;
+        _appliedDamage = 0f;
+        _appliedMoveSpeed = 0f;
+        _appliedAttackSpeed = 0f;
+        _appliedArmor = 0f;
+        _appliedHealth = 0f;
+        _appliedDodge = 0f;
     }
 }

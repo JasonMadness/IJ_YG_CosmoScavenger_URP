@@ -1,9 +1,6 @@
 using System;
 using UnityEngine;
 
-/// <summary>
-/// Описание одного перманентного улучшения из магазина.
-/// </summary>
 [Serializable]
 public sealed class MetaUpgradeDefinition
 {
@@ -13,7 +10,6 @@ public sealed class MetaUpgradeDefinition
     [SerializeField] private float _amountPerLevel;
     [SerializeField] private int _basePrice;
     [SerializeField] private int _priceStep;
-    // 0 означает «без лимита уровней».
     [SerializeField] private int _maxLevel;
 
     public PermanentBonus Bonus => _bonus;

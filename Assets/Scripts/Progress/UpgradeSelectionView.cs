@@ -22,9 +22,6 @@ public class UpgradeSelectionView : MonoBehaviour
     [SerializeField] private float _rerollCommonMultiplier = 0.8f;
     [SerializeField] private float _rerollNonCommonMultiplier = 1.25f;
 
-    public event System.Action PauseNeeded;
-    public event System.Action ResumeNeeded;
-
     private readonly List<PlayerUpgrade> _options = new();
     private int _pendingSelections;
     private bool _weaponSelectionOffered;
@@ -32,6 +29,10 @@ public class UpgradeSelectionView : MonoBehaviour
     private bool _rerollUsed;
     private bool _rerollInProgress;
     private bool _hasHiddenAlternatives;
+
+    public event System.Action PauseNeeded;
+
+    public event System.Action ResumeNeeded;
 
     private void Awake()
     {
@@ -57,9 +58,6 @@ public class UpgradeSelectionView : MonoBehaviour
         ShowOptions();
     }
 
-    /// <summary>
-    /// Скрывает панель без снятия паузы: забег уже завершён, выбор улучшения не нужен.
-    /// </summary>
     public void Hide()
     {
         _pendingSelections = 0;
@@ -75,8 +73,7 @@ public class UpgradeSelectionView : MonoBehaviour
         _rerollUsed = false;
         _rerollInProgress = false;
 
-        // Выбор оружия предлагается один раз — на первом левелапе забега (1 → 2 уровень).
-        _weaponSelection = !_weaponSelectionOffered;
+        _weaponSelection = _weaponSelectionOffered == false;
         _weaponSelectionOffered = true;
 
         FillOptions(applyRerollBonus: false);
@@ -94,7 +91,7 @@ public class UpgradeSelectionView : MonoBehaviour
             bool hasOption = i < _options.Count;
             _optionButtons[i].gameObject.SetActive(hasOption);
 
-            if (!hasOption)
+            if (hasOption == false)
                 continue;
 
             PlayerUpgrade upgrade = _options[i];
@@ -120,10 +117,9 @@ public class UpgradeSelectionView : MonoBehaviour
 
         foreach (PlayerUpgrade upgrade in _catalog.Upgrades)
         {
-            if (upgrade == null || !upgrade.IsAvailable(_player))
+            if (upgrade == null || upgrade.IsAvailable(_player) == false)
                 continue;
 
-            // На первом выборе показываются только оружия, отличные от текущего (базового бластера).
             if ((upgrade is WeaponUpgrade) != _weaponSelection)
                 continue;
 
@@ -183,7 +179,7 @@ public class UpgradeSelectionView : MonoBehaviour
 
         weight = Mathf.Max(0f, weight);
 
-        if (!applyRerollBonus)
+        if (applyRerollBonus == false)
             return weight;
 
         float multiplier = upgrade.Rarity == UpgradeRarity.Common
@@ -195,7 +191,7 @@ public class UpgradeSelectionView : MonoBehaviour
 
     private void RequestReroll()
     {
-        if (!CanReroll())
+        if (CanReroll() == false)
             return;
 
         _rerollInProgress = true;
@@ -207,7 +203,7 @@ public class UpgradeSelectionView : MonoBehaviour
     {
         _rerollInProgress = false;
 
-        if (!success || !_panel.activeSelf || _pendingSelections <= 0)
+        if (success == false || _panel.activeSelf == false || _pendingSelections <= 0)
         {
             UpdateRerollButton();
             return;
@@ -223,8 +219,8 @@ public class UpgradeSelectionView : MonoBehaviour
     {
         return _rewardedAds != null
             && _hasHiddenAlternatives
-            && !_rerollUsed
-            && !_rerollInProgress;
+            && _rerollUsed == false
+            && _rerollInProgress == false;
     }
 
     private void UpdateRerollButton()
@@ -243,7 +239,7 @@ public class UpgradeSelectionView : MonoBehaviour
             _rerollLabel.text = "Реролл использован";
         else if (_rewardedAds == null)
             _rerollLabel.text = "Реклама недоступна";
-        else if (!_hasHiddenAlternatives)
+        else if (_hasHiddenAlternatives == false)
             _rerollLabel.text = "Других вариантов нет";
         else
             _rerollLabel.text = "Реролл за рекламу";

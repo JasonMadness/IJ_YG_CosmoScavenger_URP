@@ -8,6 +8,8 @@ public sealed class MetaProgression : MonoBehaviour
     private const int RequirementIncrease = 50;
     private const float SaveDelay = 1f;
     private const int CurrentSaveVersion = 3;
+    private const int FirstSaveVersionWithBonuses = 2;
+    private const double RoundOffset = 0.5;
 
     [SerializeField] private int _storyLineIndex;
     [SerializeField] private int _storyLineCount = 5;
@@ -22,6 +24,7 @@ public sealed class MetaProgression : MonoBehaviour
 
     private readonly MetaProgressionStore _store = new MetaProgressionStore();
     private readonly LevelTrack _experience = new LevelTrack(InitialLevel, BaseExperienceRequirement, RequirementIncrease);
+
     private DebouncedSaveScheduler _saveScheduler;
 
     public static MetaProgression Instance { get; private set; }
@@ -82,6 +85,43 @@ public sealed class MetaProgression : MonoBehaviour
         _saveScheduler = new DebouncedSaveScheduler(SaveToStore, SaveDelay);
     }
 
+    private void Update()
+    {
+        _saveScheduler.Tick(Time.unscaledTime);
+    }
+
+    private void OnApplicationPause(bool pause)
+    {
+        if (pause)
+            FlushSave();
+    }
+
+    private void OnApplicationFocus(bool hasFocus)
+    {
+        if (hasFocus == false)
+            FlushSave();
+    }
+
+    private void OnApplicationQuit()
+    {
+        FlushSave();
+    }
+
+    private void OnDestroy()
+    {
+        FlushSave();
+
+        _experience.LevelIncreased -= OnLevelIncreased;
+        _saveScheduler = null;
+
+        if (Instance == this)
+            Instance = null;
+
+        Changed = null;
+        MetaLevelIncreased = null;
+        StoryAdvanced = null;
+    }
+
     public void AddExperience(int amount)
     {
         if (amount <= 0)
@@ -91,31 +131,10 @@ public sealed class MetaProgression : MonoBehaviour
 
         _experience.Add(totalAmount);
 
-        // Награда за забег попадает и в баланс, который тратится в магазине.
         long totalBonuses = (long)_availableBonuses + totalAmount;
         _availableBonuses = totalBonuses > int.MaxValue ? int.MaxValue : (int)totalBonuses;
 
         NotifyChanged();
-    }
-
-    /// <summary>
-    /// Применяет перманентный бонус «Опыт за забег» к награде.
-    /// Округление вверх от половины, чтобы малые бонусы были заметны.
-    /// </summary>
-    private int ApplyExperienceBonus(int amount)
-    {
-        if (!(_bonusRunExperience > 0f))
-            return amount;
-
-        double scaled = amount * (1.0 + _bonusRunExperience);
-
-        if (double.IsNaN(scaled))
-            return amount;
-
-        if (scaled >= int.MaxValue)
-            return int.MaxValue;
-
-        return Mathf.Max(1, (int)Math.Floor(scaled + 0.5));
     }
 
     public float GetBonus(PermanentBonus bonus)
@@ -143,7 +162,7 @@ public sealed class MetaProgression : MonoBehaviour
 
     public int GetUpgradeLevel(PermanentBonus bonus, float amountPerLevel)
     {
-        if (!(amountPerLevel > 0f) || float.IsInfinity(amountPerLevel))
+        if ((amountPerLevel > 0f) == false || float.IsInfinity(amountPerLevel))
             return 0;
 
         return Mathf.Max(0, Mathf.RoundToInt(GetBonus(bonus) / amountPerLevel));
@@ -151,7 +170,7 @@ public sealed class MetaProgression : MonoBehaviour
 
     public bool TryPurchaseUpgrade(PermanentBonus bonus, float amountPerLevel, int price)
     {
-        if (!(amountPerLevel > 0f) || float.IsInfinity(amountPerLevel))
+        if ((amountPerLevel > 0f) == false || float.IsInfinity(amountPerLevel))
             return false;
 
         if (price <= 0 || _availableBonuses < price)
@@ -190,6 +209,30 @@ public sealed class MetaProgression : MonoBehaviour
         FlushSave();
     }
 
+    private static float SanitizeBonus(float value)
+    {
+        if (float.IsNaN(value) || float.IsInfinity(value))
+            return 0f;
+
+        return Mathf.Max(0f, value);
+    }
+
+    private int ApplyExperienceBonus(int amount)
+    {
+        if ((_bonusRunExperience > 0f) == false)
+            return amount;
+
+        double scaled = amount * (1.0 + _bonusRunExperience);
+
+        if (double.IsNaN(scaled))
+            return amount;
+
+        if (scaled >= int.MaxValue)
+            return int.MaxValue;
+
+        return Mathf.Max(1, (int)Math.Floor(scaled + RoundOffset));
+    }
+
     private void AddBonusValue(PermanentBonus bonus, float amount)
     {
         if (amount <= 0f || float.IsNaN(amount) || float.IsInfinity(amount))
@@ -219,43 +262,6 @@ public sealed class MetaProgression : MonoBehaviour
                 _bonusRunExperience += amount;
                 break;
         }
-    }
-
-    private void Update()
-    {
-        _saveScheduler.Tick(Time.unscaledTime);
-    }
-
-    private void OnApplicationPause(bool pause)
-    {
-        if (pause)
-            FlushSave();
-    }
-
-    private void OnApplicationFocus(bool hasFocus)
-    {
-        if (!hasFocus)
-            FlushSave();
-    }
-
-    private void OnApplicationQuit()
-    {
-        FlushSave();
-    }
-
-    private void OnDestroy()
-    {
-        FlushSave();
-
-        _experience.LevelIncreased -= OnLevelIncreased;
-        _saveScheduler = null;
-
-        if (Instance == this)
-            Instance = null;
-
-        Changed = null;
-        MetaLevelIncreased = null;
-        StoryAdvanced = null;
     }
 
     private void NotifyChanged()
@@ -315,18 +321,9 @@ public sealed class MetaProgression : MonoBehaviour
         _bonusDodge = SanitizeBonus(data.BonusDodge);
         _bonusRunExperience = SanitizeBonus(data.BonusRunExperience);
 
-        // В старых сейвах баланса не было: считаем доступным весь текущий опыт.
-        _availableBonuses = data.SaveVersion < 2
+        _availableBonuses = data.SaveVersion < FirstSaveVersionWithBonuses
             ? Mathf.Max(0, data.CurrentExperience)
             : Mathf.Max(0, data.AvailableBonuses);
-    }
-
-    private static float SanitizeBonus(float value)
-    {
-        if (float.IsNaN(value) || float.IsInfinity(value))
-            return 0f;
-
-        return Mathf.Max(0f, value);
     }
 }
 

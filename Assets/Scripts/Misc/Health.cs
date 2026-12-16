@@ -6,6 +6,9 @@ public class Health : MonoBehaviour
     public const float MaxResistance = 0.9f;
     public const float MaxDodgeChance = 0.75f;
 
+    private const float MinHealthFactor = -1f;
+    private const float MinMaxHealth = 1f;
+
     [SerializeField] private float _maxHealth;
 
     private float _baseMaxHealth;
@@ -40,20 +43,16 @@ public class Health : MonoBehaviour
         _maxHealth = _baseMaxHealth * multiplier;
     }
 
-    /// <summary>
-    /// Увеличивает максимальный запас здоровья на указанный процент.
-    /// Текущее здоровье растёт на ту же величину, чтобы бонус не «ранил» игрока.
-    /// </summary>
     public void IncreaseMaxHealth(float percent)
     {
         if (float.IsNaN(percent) || float.IsInfinity(percent))
             return;
 
-        if (percent <= -1f || Mathf.Approximately(percent, 0f))
+        if (percent <= MinHealthFactor || Mathf.Approximately(percent, 0f))
             return;
 
         float previousMax = _maxHealth;
-        _maxHealth = Mathf.Max(1f, _maxHealth * (1f + percent));
+        _maxHealth = Mathf.Max(MinMaxHealth, _maxHealth * (1f + percent));
         _currentHealth = Mathf.Min(_maxHealth, _currentHealth + (_maxHealth - previousMax));
         HealthChanged?.Invoke();
     }
@@ -69,7 +68,7 @@ public class Health : MonoBehaviour
         _currentHealth -= damage * (1f - _damageResistance);
         HealthChanged?.Invoke();
 
-        if (_currentHealth <= 0)
+        if (_currentHealth <= 0f)
             Die();
     }
 

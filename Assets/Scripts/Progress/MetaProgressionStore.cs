@@ -17,7 +17,6 @@ public sealed class MetaProgressionData
     [SerializeField] private float _bonusDodge;
     [SerializeField] private float _bonusRunExperience;
     [SerializeField] private int _availableBonuses;
-    // Намеренно без инициализатора: старые сейвы читаются как версия 0.
     [SerializeField] private int _saveVersion;
 
     public int MetaLevel
@@ -104,15 +103,10 @@ public sealed class MetaProgressionData
         set => _saveVersion = Mathf.Max(0, value);
     }
 
-    /// <summary>
-    /// Приводит данные к допустимым значениям. Нужен после десериализации:
-    /// JsonUtility пишет напрямую в поля и не вызывает property-сеттеры.
-    /// </summary>
     internal void Normalize()
     {
         _metaLevel = Mathf.Max(1, _metaLevel);
         _requiredExperience = Mathf.Max(1, _requiredExperience);
-        // Инвариант: опыт меньше порога, иначе AddExperience зациклится на повреждённом сейве.
         _currentExperience = Mathf.Clamp(_currentExperience, 0, _requiredExperience - 1);
         _storyLineCount = Mathf.Max(1, _storyLineCount);
         _storyLineIndex = Mathf.Clamp(_storyLineIndex, 0, _storyLineCount);
@@ -169,7 +163,7 @@ public sealed class MetaProgressionStore
     {
         data = null;
 
-        if (!PlayerPrefs.HasKey(key))
+        if (PlayerPrefs.HasKey(key) == false)
             return false;
 
         string json = PlayerPrefs.GetString(key, string.Empty);

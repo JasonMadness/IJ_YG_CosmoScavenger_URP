@@ -9,6 +9,15 @@ public static class RadarSprites
     private const float RimStart = 0.4f;
     private const float FillAlpha = 0.35f;
     private const float RimAlpha = 0.9f;
+    private const float ArrowApexX = 0.5f;
+    private const float ArrowApexY = 0.97f;
+    private const float ArrowLeftX = 0.12f;
+    private const float ArrowLeftY = 0.03f;
+    private const float ArrowRightX = 0.88f;
+    private const float ArrowRightY = 0.03f;
+    private const float FeatherPixels = 1.5f;
+    private const float TextureCenter = 0.5f;
+    private const float SampleOffset = 0.5f;
 
     private static Sprite _arrow;
     private static Sprite _circle;
@@ -39,9 +48,9 @@ public static class RadarSprites
     {
         Texture2D texture = CreateTexture(ArrowResolution, "RadarArrow");
 
-        Vector2 apex = new Vector2(0.5f, 0.97f);
-        Vector2 left = new Vector2(0.12f, 0.03f);
-        Vector2 right = new Vector2(0.88f, 0.03f);
+        Vector2 apex = new Vector2(ArrowApexX, ArrowApexY);
+        Vector2 left = new Vector2(ArrowLeftX, ArrowLeftY);
+        Vector2 right = new Vector2(ArrowRightX, ArrowRightY);
 
         Color[] pixels = new Color[ArrowResolution * ArrowResolution];
 
@@ -65,14 +74,14 @@ public static class RadarSprites
         Texture2D texture = CreateTexture(CircleResolution, "RadarCircle");
 
         Color[] pixels = new Color[CircleResolution * CircleResolution];
-        float feather = 1.5f / CircleResolution;
+        float feather = FeatherPixels / CircleResolution;
 
         for (int y = 0; y < CircleResolution; y++)
         {
             for (int x = 0; x < CircleResolution; x++)
             {
-                float pixelX = (x + 0.5f) / CircleResolution - 0.5f;
-                float pixelY = (y + 0.5f) / CircleResolution - 0.5f;
+                float pixelX = (x + TextureCenter) / CircleResolution - TextureCenter;
+                float pixelY = (y + TextureCenter) / CircleResolution - TextureCenter;
                 float distance = Mathf.Sqrt(pixelX * pixelX + pixelY * pixelY);
 
                 float outer = Mathf.InverseLerp(CircleRadius, CircleRadius - feather, distance);
@@ -104,7 +113,7 @@ public static class RadarSprites
         Sprite sprite = Sprite.Create(
             texture,
             new Rect(0f, 0f, resolution, resolution),
-            new Vector2(0.5f, 0.5f),
+            new Vector2(TextureCenter, TextureCenter),
             resolution,
             0,
             SpriteMeshType.FullRect);
@@ -124,8 +133,8 @@ public static class RadarSprites
             for (int sampleX = 0; sampleX < SamplesPerAxis; sampleX++)
             {
                 Vector2 point = new Vector2(
-                    (x + (sampleX + 0.5f) * step) / ArrowResolution,
-                    (y + (sampleY + 0.5f) * step) / ArrowResolution);
+                    (x + (sampleX + SampleOffset) * step) / ArrowResolution,
+                    (y + (sampleY + SampleOffset) * step) / ArrowResolution);
 
                 if (IsInsideTriangle(point, a, b, c))
                     hits += 1f;
@@ -144,7 +153,7 @@ public static class RadarSprites
         bool hasNegative = first < 0f || second < 0f || third < 0f;
         bool hasPositive = first > 0f || second > 0f || third > 0f;
 
-        return !(hasNegative && hasPositive);
+        return (hasNegative && hasPositive) == false;
     }
 
     private static float Cross(Vector2 first, Vector2 second)

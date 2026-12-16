@@ -2,6 +2,8 @@ using UnityEngine;
 
 public sealed class ArenaGround
 {
+    private const float RayLengthFactor = 2f;
+
     private readonly Bounds _arenaBounds;
     private readonly LayerMask _floorMask;
     private readonly float _rayHeight;
@@ -18,7 +20,7 @@ public sealed class ArenaGround
     public float GetFloorY(Vector3 position)
     {
         Vector3 origin = new Vector3(position.x, _arenaBounds.max.y + _rayHeight, position.z);
-        float distance = _arenaBounds.size.y + _rayHeight * 2f;
+        float distance = _arenaBounds.size.y + _rayHeight * RayLengthFactor;
 
         if (Physics.Raycast(origin, Vector3.down, out RaycastHit hit, distance, _floorMask, QueryTriggerInteraction.Ignore))
             return hit.point.y;

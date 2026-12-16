@@ -28,21 +28,6 @@ public class EnemyProjectile : MonoBehaviour
             _rigidbody.velocity = Vector3.zero;
     }
 
-    public void Launch(Vector3 position, Vector3 direction, float damage, float speed, EnemyProjectilePool pool)
-    {
-        _pool = pool;
-        _damage = damage;
-        _speed = speed > 0f ? speed : _baseSpeed;
-        _isReleased = false;
-        _ignoreUntil = Time.time + SpawnIgnoreSeconds;
-        _releaseTime = Time.time + _lifetime;
-
-        transform.SetPositionAndRotation(position, Quaternion.LookRotation(direction, Vector3.up));
-
-        if (_rigidbody != null)
-            _rigidbody.velocity = direction * _speed;
-    }
-
     private void FixedUpdate()
     {
         if (_isReleased)
@@ -63,7 +48,6 @@ public class EnemyProjectile : MonoBehaviour
         if (_isReleased || Time.time < _ignoreUntil)
             return;
 
-        // Снаряды врагов не задевают других врагов и самого стрелка.
         if (other.GetComponentInParent<Enemy>() != null)
             return;
 
@@ -78,6 +62,21 @@ public class EnemyProjectile : MonoBehaviour
         }
 
         Release();
+    }
+
+    public void Launch(Vector3 position, Vector3 direction, float damage, float speed, EnemyProjectilePool pool)
+    {
+        _pool = pool;
+        _damage = damage;
+        _speed = speed > 0f ? speed : _baseSpeed;
+        _isReleased = false;
+        _ignoreUntil = Time.time + SpawnIgnoreSeconds;
+        _releaseTime = Time.time + _lifetime;
+
+        transform.SetPositionAndRotation(position, Quaternion.LookRotation(direction, Vector3.up));
+
+        if (_rigidbody != null)
+            _rigidbody.velocity = direction * _speed;
     }
 
     private void Release()

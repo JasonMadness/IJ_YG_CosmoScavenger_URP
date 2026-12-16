@@ -60,7 +60,7 @@ public class EnemyFactory : MonoBehaviour
             if (pool == null)
                 continue;
 
-            if (!_pools.ContainsKey(pool.Archetype))
+            if (_pools.ContainsKey(pool.Archetype) == false)
                 _pools.Add(pool.Archetype, pool);
 
             if (_fallbackPool == null)

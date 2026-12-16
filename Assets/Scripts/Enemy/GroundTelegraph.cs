@@ -1,10 +1,6 @@
 using UnityEngine;
 using UnityEngine.Rendering;
 
-/// <summary>
-/// Телеграф атаки по площади на земле: круг или сектор.
-/// Показывает точную зону поражения, по истечении задержки наносит урон один раз.
-/// </summary>
 public enum TelegraphShape
 {
     Circle,
@@ -20,9 +16,22 @@ public sealed class GroundTelegraph : MonoBehaviour
     private const float OuterWidth = 0.16f;
     private const float InnerWidth = 0.12f;
     private const float MinInnerScale = 0.15f;
+    private const float MinRadius = 0.1f;
+    private const float MinAngleDegrees = 1f;
+    private const float MaxAngleDegrees = 180f;
+    private const float HalfCircleDegrees = 180f;
+    private const float FullCircleDegrees = 360f;
+    private const float FullCircleRadians = Mathf.PI * 2f;
+    private const float MinDelay = 0.01f;
+    private const float MinDirectionSqrMagnitude = 0.0001f;
+    private const float OuterStartAlpha = 0.9f;
+    private const float OuterEndAlpha = 0.45f;
+    private const float InnerStartAlpha = 0.35f;
+    private const float InnerEndAlpha = 0.95f;
+    private const float SingleSegmentProgress = 0.5f;
 
-    private static readonly Color OuterColor = new Color(1f, 0.18f, 0.1f, 0.9f);
-    private static readonly Color InnerColor = new Color(1f, 0.78f, 0.25f, 0.85f);
+    private static readonly Color OuterColor = new Color(1f, 0.18f, 0.1f, OuterStartAlpha);
+    private static readonly Color InnerColor = new Color(1f, 0.78f, 0.25f, InnerStartAlpha);
 
     private TelegraphShape _shape;
     private Vector3 _forward;
@@ -39,6 +48,37 @@ public sealed class GroundTelegraph : MonoBehaviour
     private Material _material;
     private bool _resolved;
 
+    private void Update()
+    {
+        if (_owner == null || _owner.gameObject.activeInHierarchy == false)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        _elapsed += Time.deltaTime;
+
+        float progress = Mathf.Clamp01(_elapsed / _delay);
+        UpdateVisuals(progress);
+
+        if (_elapsed < _delay)
+            return;
+
+        if (_resolved == false)
+        {
+            _resolved = true;
+            DealDamage();
+        }
+
+        Destroy(gameObject);
+    }
+
+    private void OnDestroy()
+    {
+        if (_material != null)
+            Destroy(_material);
+    }
+
     public static GroundTelegraph SpawnCircle(
         Vector3 center,
         float radius,
@@ -47,7 +87,7 @@ public sealed class GroundTelegraph : MonoBehaviour
         Health target,
         Transform owner)
     {
-        return Spawn(TelegraphShape.Circle, center, Vector3.forward, radius, 180f, delay, damage, target, owner);
+        return Spawn(TelegraphShape.Circle, center, Vector3.forward, radius, HalfCircleDegrees, delay, damage, target, owner);
     }
 
     public static GroundTelegraph SpawnSector(
@@ -62,7 +102,7 @@ public sealed class GroundTelegraph : MonoBehaviour
     {
         Vector3 flatForward = new Vector3(forward.x, 0f, forward.z);
 
-        if (flatForward.sqrMagnitude < 0.0001f)
+        if (flatForward.sqrMagnitude < MinDirectionSqrMagnitude)
             flatForward = Vector3.forward;
 
         return Spawn(TelegraphShape.Sector, origin, flatForward.normalized, radius, halfAngleDegrees, delay, damage, target, owner);
@@ -100,15 +140,15 @@ public sealed class GroundTelegraph : MonoBehaviour
     {
         _shape = shape;
         _forward = forward;
-        _radius = Mathf.Max(0.1f, radius);
-        _halfAngleDegrees = Mathf.Clamp(halfAngleDegrees, 1f, 180f);
-        _delay = Mathf.Max(0.01f, delay);
+        _radius = Mathf.Max(MinRadius, radius);
+        _halfAngleDegrees = Mathf.Clamp(halfAngleDegrees, MinAngleDegrees, MaxAngleDegrees);
+        _delay = Mathf.Max(MinDelay, delay);
         _damage = Mathf.Max(0f, damage);
         _target = target;
         _owner = owner;
 
         _arcSegments = Mathf.Clamp(
-            Mathf.CeilToInt(MaxArcSegments * (2f * _halfAngleDegrees / 360f)),
+            Mathf.CeilToInt(MaxArcSegments * (2f * _halfAngleDegrees / FullCircleDegrees)),
             MinArcSegments,
             MaxArcSegments);
 
@@ -119,31 +159,6 @@ public sealed class GroundTelegraph : MonoBehaviour
         _inner = CreateLine("Inner", pointCount, InnerWidth);
 
         UpdateVisuals(0f);
-    }
-
-    private void Update()
-    {
-        if (_owner == null || !_owner.gameObject.activeInHierarchy)
-        {
-            Destroy(gameObject);
-            return;
-        }
-
-        _elapsed += Time.deltaTime;
-
-        float progress = Mathf.Clamp01(_elapsed / _delay);
-        UpdateVisuals(progress);
-
-        if (_elapsed < _delay)
-            return;
-
-        if (!_resolved)
-        {
-            _resolved = true;
-            DealDamage();
-        }
-
-        Destroy(gameObject);
     }
 
     private void DealDamage()
@@ -159,7 +174,7 @@ public sealed class GroundTelegraph : MonoBehaviour
             return;
 
         if (_shape == TelegraphShape.Sector
-            && toTarget.sqrMagnitude > 0.0001f
+            && toTarget.sqrMagnitude > MinDirectionSqrMagnitude
             && Vector3.Angle(_forward, toTarget) > _halfAngleDegrees)
             return;
 
@@ -170,8 +185,8 @@ public sealed class GroundTelegraph : MonoBehaviour
     {
         float innerRadius = _radius * Mathf.Lerp(MinInnerScale, 1f, progress);
 
-        UpdateLine(_outer, _radius, OuterColor, Mathf.Lerp(0.9f, 0.45f, progress));
-        UpdateLine(_inner, innerRadius, InnerColor, Mathf.Lerp(0.35f, 0.95f, progress));
+        UpdateLine(_outer, _radius, OuterColor, Mathf.Lerp(OuterStartAlpha, OuterEndAlpha, progress));
+        UpdateLine(_inner, innerRadius, InnerColor, Mathf.Lerp(InnerStartAlpha, InnerEndAlpha, progress));
     }
 
     private void UpdateLine(LineRenderer line, float radius, Color color, float alpha)
@@ -186,7 +201,7 @@ public sealed class GroundTelegraph : MonoBehaviour
         {
             for (int i = 0; i < CircleSegments; i++)
             {
-                float angle = (i / (float)CircleSegments) * Mathf.PI * 2f;
+                float angle = (i / (float)CircleSegments) * FullCircleRadians;
                 line.SetPosition(i, new Vector3(
                     Mathf.Cos(angle) * radius,
                     LineHeight,
@@ -201,7 +216,7 @@ public sealed class GroundTelegraph : MonoBehaviour
 
         for (int i = 0; i < _arcSegments; i++)
         {
-            float t = _arcSegments <= 1 ? 0.5f : i / (float)(_arcSegments - 1);
+            float t = _arcSegments <= 1 ? SingleSegmentProgress : i / (float)(_arcSegments - 1);
             float angle = Mathf.Lerp(-_halfAngleDegrees, _halfAngleDegrees, t) * Mathf.Deg2Rad;
             Vector3 direction = _forward * Mathf.Cos(angle) + right * Mathf.Sin(angle);
             line.SetPosition(i + 1, direction * radius + Vector3.up * LineHeight);
@@ -238,11 +253,5 @@ public sealed class GroundTelegraph : MonoBehaviour
             line.material = _material;
 
         return line;
-    }
-
-    private void OnDestroy()
-    {
-        if (_material != null)
-            Destroy(_material);
     }
 }

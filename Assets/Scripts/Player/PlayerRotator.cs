@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using UnityEngine;
 
 public class PlayerRotator : MonoBehaviour
@@ -11,16 +10,6 @@ public class PlayerRotator : MonoBehaviour
 
     private Enemy _closestEnemy;
     private Vector3 _moveDirection;
-
-    public void OnMoveDirectionChanged(Vector2 direction)
-    {
-        _moveDirection = new Vector3(direction.x, 0f, direction.y);
-    }
-
-    public void OnEnemyDetected(Enemy enemy)
-    {
-        _closestEnemy = enemy;
-    }
 
     private void Update()
     {
@@ -49,5 +38,15 @@ public class PlayerRotator : MonoBehaviour
             targetRotation,
             _rotationSpeed * Time.deltaTime
         );
+    }
+
+    public void OnMoveDirectionChanged(Vector2 direction)
+    {
+        _moveDirection = new Vector3(direction.x, 0f, direction.y);
+    }
+
+    public void OnEnemyDetected(Enemy enemy)
+    {
+        _closestEnemy = enemy;
     }
 }

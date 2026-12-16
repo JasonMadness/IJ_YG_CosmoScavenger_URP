@@ -1,11 +1,6 @@
 using System;
 using UnityEngine;
 
-/// <summary>
-/// Фасад показа rewarded-рекламы. Пока рекламной интеграции нет,
-/// заглушка сразу сообщает об успешном просмотре.
-/// При подключении SDK достаточно заменить реализацию ShowRewarded.
-/// </summary>
 public class RewardedAdService : MonoBehaviour
 {
     public const string UpgradeRerollPlacement = "upgrade_reroll";

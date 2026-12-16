@@ -10,25 +10,6 @@ public class Player : MonoBehaviour
     [SerializeField] private Health _health;
     [SerializeField] private Experience _experience;
 
-    private void OnEnable()
-    {
-        _playerMover.MoveDirectionChanged += _playerRotator.OnMoveDirectionChanged;
-        _enemyDetector.ClosestEnemyDetected += _playerRotator.OnEnemyDetected;
-        _enemyDetector.ClosestEnemyDetected += _playerShooter.OnEnemyDetected;
-    }
-
-    private void OnDisable()
-    {
-        _playerMover.MoveDirectionChanged -= _playerRotator.OnMoveDirectionChanged;
-        _enemyDetector.ClosestEnemyDetected -= _playerRotator.OnEnemyDetected;
-        _enemyDetector.ClosestEnemyDetected -= _playerShooter.OnEnemyDetected;
-    }
-
-    public void GainExperience(int amount)
-    {
-        _experience.Add(amount);
-    }
-
     public float CurrentShootDelay => _playerShooter.CurrentShootDelay;
 
     public float MinShootDelay => _playerShooter.MinShootDelay;
@@ -62,6 +43,25 @@ public class Player : MonoBehaviour
     public float CritChance => _playerShooter.CritChance;
 
     public float CritDamageMultiplier => _playerShooter.CritDamageMultiplier;
+
+    private void OnEnable()
+    {
+        _playerMover.MoveDirectionChanged += _playerRotator.OnMoveDirectionChanged;
+        _enemyDetector.ClosestEnemyDetected += _playerRotator.OnEnemyDetected;
+        _enemyDetector.ClosestEnemyDetected += _playerShooter.OnEnemyDetected;
+    }
+
+    private void OnDisable()
+    {
+        _playerMover.MoveDirectionChanged -= _playerRotator.OnMoveDirectionChanged;
+        _enemyDetector.ClosestEnemyDetected -= _playerRotator.OnEnemyDetected;
+        _enemyDetector.ClosestEnemyDetected -= _playerShooter.OnEnemyDetected;
+    }
+
+    public void GainExperience(int amount)
+    {
+        _experience.Add(amount);
+    }
 
     public Vector2 GetDamageRange(float extraDamagePercent = 0f)
     {

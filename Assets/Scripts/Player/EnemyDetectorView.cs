@@ -1,12 +1,10 @@
 using UnityEngine;
 
-/// <summary>
-/// Подгоняет визуальный круг под радиус EnemyDetector и медленно вращает его.
-/// Радиус берётся из EnemyDetector, чтобы не дублировать настройку в двух местах.
-/// </summary>
 [DisallowMultipleComponent]
 public sealed class EnemyDetectorView : MonoBehaviour
 {
+    private const float DiameterFactor = 2f;
+
     [SerializeField] private EnemyDetector _detector;
     [SerializeField] private SpriteRenderer _circle;
     [SerializeField] private float _rotationSpeed = 15f;
@@ -34,21 +32,26 @@ public sealed class EnemyDetectorView : MonoBehaviour
             _detector.RadiusChanged += FitToDetectorRadius;
     }
 
+    private void Update()
+    {
+        if (_circle == null)
+            return;
+
+        _circle.transform.Rotate(0f, 0f, _rotationSpeed * Time.deltaTime, Space.Self);
+    }
+
     private void OnDisable()
     {
         if (_detector != null)
             _detector.RadiusChanged -= FitToDetectorRadius;
     }
 
-    private void Update()
+#if UNITY_EDITOR
+    private void OnValidate()
     {
-        if (_circle == null)
-            return;
-
-        // Круг лежит на земле (повёрнут на -90° по X), поэтому его локальная Z —
-        // это нормаль плоскости: вращение вокруг неё крутит спрайт вокруг центра.
-        _circle.transform.Rotate(0f, 0f, _rotationSpeed * Time.deltaTime, Space.Self);
+        FitToDetectorRadius();
     }
+#endif
 
     [ContextMenu("Fit To Detector Radius")]
     public void FitToDetectorRadius()
@@ -68,16 +71,9 @@ public sealed class EnemyDetectorView : MonoBehaviour
         if (parentScale <= Mathf.Epsilon)
             parentScale = 1f;
 
-        float targetWidth = _detector.Radius * 2f;
+        float targetWidth = _detector.Radius * DiameterFactor;
         float localScale = targetWidth / (spriteWidth * parentScale);
 
         circleTransform.localScale = Vector3.one * localScale;
     }
-
-#if UNITY_EDITOR
-    private void OnValidate()
-    {
-        FitToDetectorRadius();
-    }
-#endif
 }
