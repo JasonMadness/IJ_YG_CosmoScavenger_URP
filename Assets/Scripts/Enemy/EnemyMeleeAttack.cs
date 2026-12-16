@@ -14,6 +14,8 @@ public class EnemyMeleeAttack : MonoBehaviour
 
     public event Action TargetAttacked;
 
+    public float Damage => _damage;
+
     private void Awake()
     {
         _baseDamage = _damage;

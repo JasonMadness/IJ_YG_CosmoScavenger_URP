@@ -16,6 +16,9 @@ public class Waves : MonoBehaviour
     [Header("Префабы")]
     [SerializeField] private GameObject _bossPrefab;
 
+    [Header("Босс")]
+    [SerializeField] private BossSettings _bossSettings = new();
+
     [Header("Ссылки")]
     [SerializeField] private EnemyFactory _enemyFactory;
     [SerializeField] private Player _player;
@@ -270,6 +273,29 @@ public class Waves : MonoBehaviour
         }
 
         _tracker.Track(boss);
+
+        Boss bossBehaviour = boss.GetComponent<Boss>();
+
+        if (bossBehaviour == null)
+            bossBehaviour = boss.gameObject.AddComponent<Boss>();
+
+        bossBehaviour.Initialize(_player, _bossSettings, _arenaSettings.Bounds, SpawnBossSummon);
+    }
+
+    private Enemy SpawnBossSummon(EnemyArchetype archetype, Vector3 position)
+    {
+        EnemyWaveScale scale = _currentScale ?? EnemyWaveScale.Neutral;
+        float healthScale = _bossSettings != null ? _bossSettings.SummonHealthScale : 1f;
+
+        if (!Mathf.Approximately(healthScale, 1f))
+            scale = new EnemyWaveScale(scale.Health * healthScale, scale.Damage, scale.Speed, scale.AttackSpeed, scale.Experience);
+
+        Enemy enemy = _spawner.SpawnSummon(archetype, scale, position);
+
+        if (enemy != null)
+            _tracker.Track(enemy);
+
+        return enemy;
     }
 
     private void HandleAllEnemiesCleared()

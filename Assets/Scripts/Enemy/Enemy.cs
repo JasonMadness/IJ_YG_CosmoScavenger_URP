@@ -27,6 +27,8 @@ public class Enemy : MonoBehaviour
 
     public bool IsTargetable => _isSpawned && _health.CurrentHealth > 0;
 
+    public bool IsSpawned => _isSpawned;
+
     public bool IsElite => _eliteKind != EnemyEliteKind.None;
 
     public EnemyEliteKind EliteKind => _eliteKind;
@@ -162,6 +164,22 @@ public class Enemy : MonoBehaviour
     public void TakeDamage(float damage)
     {
         _health.TakeDamage(damage);
+    }
+
+    /// <summary>
+    /// Включает или выключает базовое поведение врага (погоню и атаки).
+    /// Используется боссом на время телеграфируемых приёмов и рывка.
+    /// </summary>
+    public void SetBaseBehaviourEnabled(bool enabled)
+    {
+        if (_enemyMover != null)
+            _enemyMover.enabled = enabled;
+
+        if (_enemyMeleeAttack != null)
+            _enemyMeleeAttack.enabled = enabled;
+
+        if (_enemyRangedAttack != null)
+            _enemyRangedAttack.enabled = enabled;
     }
 
     public Vector3 GetDamageNumberPosition()

@@ -37,6 +37,24 @@ public sealed class WaveSpawner
         return enemy;
     }
 
+    public Enemy SpawnSummon(EnemyArchetype archetype, EnemyWaveScale scale, Vector3 position)
+    {
+        if (_enemyFactory == null)
+        {
+            Debug.LogError("[Waves] EnemyFactory не назначен в Inspector.");
+            return null;
+        }
+
+        Enemy enemy = _enemyFactory.Create(archetype, scale, EnemyEliteKind.None);
+
+        if (enemy == null)
+            return null;
+
+        enemy.Spawn(GetGroundedPosition(enemy, position));
+
+        return enemy;
+    }
+
     public Enemy SpawnBoss(EnemyWaveScale scale)
     {
         if (_bossPrefab == null)
