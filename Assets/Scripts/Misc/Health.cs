@@ -29,6 +29,8 @@ public class Health : MonoBehaviour
 
     public event Action HealthChanged;
 
+    public event Action<float> Damaged;
+
     private void Awake()
     {
         _baseMaxHealth = _maxHealth;
@@ -65,8 +67,10 @@ public class Health : MonoBehaviour
         if (_dodgeChance > 0f && UnityEngine.Random.value < _dodgeChance)
             return;
 
-        _currentHealth -= damage * (1f - _damageResistance);
+        float appliedDamage = damage * (1f - _damageResistance);
+        _currentHealth -= appliedDamage;
         HealthChanged?.Invoke();
+        Damaged?.Invoke(appliedDamage);
 
         if (_currentHealth <= 0f)
             Die();

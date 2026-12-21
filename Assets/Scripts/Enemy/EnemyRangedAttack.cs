@@ -5,6 +5,7 @@ public class EnemyRangedAttack : MonoBehaviour
 {
     private const float MinAimSqrMagnitude = 0.0001f;
     private const float AimHeight = 1f;
+    private const float MuzzleFlashScale = 0.85f;
 
     [SerializeField] private float _damage = 4f;
     [SerializeField] private float _attackInterval = 2f;
@@ -86,6 +87,7 @@ public class EnemyRangedAttack : MonoBehaviour
             return false;
 
         projectile.Launch(origin, direction.normalized, _damage, _projectileSpeed, _projectilePool);
+        VfxSpawner.MuzzleFlash(origin, direction.normalized, VfxSpawner.EnemyProjectileColor, MuzzleFlashScale);
         return true;
     }
 

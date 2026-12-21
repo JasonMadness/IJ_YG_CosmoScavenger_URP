@@ -27,3 +27,7 @@ MonoBehaviour:
   _modelLocalEuler: {x: 0.0, y: 0.0, z: 0.0}
   _modelScale: 0.75
   _muzzleLocalPosition: {x: -0.36, y: 0.08, z: 0.0}
+  _vfxColor: {r: 1, g: 0.56, b: 0.2, a: 1}
+  _vfxScale: 1.4
+  _trailWidth: 0.2
+  _trailLifetime: 0.18

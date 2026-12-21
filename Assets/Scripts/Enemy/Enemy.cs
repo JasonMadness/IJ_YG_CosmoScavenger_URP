@@ -3,9 +3,14 @@ using UnityEngine;
 public class Enemy : MonoBehaviour
 {
     private const float DamageNumberOffset = 0.25f;
+    private const float HitFlashDuration = 0.09f;
+    private const float CriticalHitFlashDuration = 0.13f;
+    private const float EliteDeathScale = 1.3f;
+    private const float DeathEffectScale = 1f;
 
     private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
     private static readonly int ColorId = Shader.PropertyToID("_Color");
+    private static readonly Color HitFlashColor = new Color(1f, 0.96f, 0.85f, 1f);
 
     [SerializeField] private EnemyMover _enemyMover;
     [SerializeField] private EnemyMeleeAttack _enemyMeleeAttack;
@@ -25,6 +30,7 @@ public class Enemy : MonoBehaviour
     private Vector3 _baseScale;
     private EnemyEliteKind _eliteKind;
     private float _explosionDamage;
+    private float _hitFlashRemaining;
     private bool _isSpawned;
 
     public bool IsTargetable => _isSpawned && _health.CurrentHealth > 0;
@@ -57,9 +63,24 @@ public class Enemy : MonoBehaviour
             _enemyRangedAttack.TargetAttacked += _enemyMeleeAnimation.PlayAttack;
     }
 
+    private void Update()
+    {
+        if (_hitFlashRemaining <= 0f)
+            return;
+
+        _hitFlashRemaining -= Time.deltaTime;
+
+        if (_hitFlashRemaining > 0f)
+            return;
+
+        _hitFlashRemaining = 0f;
+        ApplyEliteVisuals(_eliteKind);
+    }
+
     private void OnDisable()
     {
         _health.Died -= HandleDeath;
+        _hitFlashRemaining = 0f;
 
         if (_enemyMeleeAnimation != null)
         {
@@ -168,6 +189,23 @@ public class Enemy : MonoBehaviour
         _health.TakeDamage(damage);
     }
 
+    public void PlayHitFeedback(bool critical)
+    {
+        if (_renderers == null)
+            return;
+
+        _hitFlashRemaining = critical ? CriticalHitFlashDuration : HitFlashDuration;
+        _materialBlock.Clear();
+        _materialBlock.SetColor(BaseColorId, HitFlashColor);
+        _materialBlock.SetColor(ColorId, HitFlashColor);
+
+        for (int i = 0; i < _renderers.Length; i++)
+        {
+            if (_renderers[i] != null)
+                _renderers[i].SetPropertyBlock(_materialBlock);
+        }
+    }
+
     public void SetBaseBehaviourEnabled(bool enabled)
     {
         if (_enemyMover != null)
@@ -216,6 +254,7 @@ public class Enemy : MonoBehaviour
         }
 
         Color color = EliteRules.GetColor(eliteKind);
+        _materialBlock.Clear();
         _materialBlock.SetColor(BaseColorId, color);
         _materialBlock.SetColor(ColorId, color);
 
@@ -240,6 +279,8 @@ public class Enemy : MonoBehaviour
 
     private void HandleDeath()
     {
+        PlayDeathEffect();
+
         if (_eliteKind == EnemyEliteKind.Explosive && _playerHealth != null)
             SpawnExplosion();
 
@@ -250,6 +291,23 @@ public class Enemy : MonoBehaviour
             _enemyPool.Release(this);
         else
             Destroy(gameObject);
+    }
+
+    private void PlayDeathEffect()
+    {
+        Vector3 pivot = transform.position;
+        Vector3 ground = new Vector3(pivot.x, pivot.y - GetPivotToFeet(), pivot.z);
+        Color color;
+
+        if (_eliteKind == EnemyEliteKind.Shielded)
+            color = VfxSpawner.ShieldedDeathColor;
+        else if (_eliteKind == EnemyEliteKind.Explosive)
+            color = VfxSpawner.ExplosionColor;
+        else
+            color = VfxSpawner.EnemyDeathColor;
+
+        float scale = _eliteKind != EnemyEliteKind.None ? EliteDeathScale : DeathEffectScale;
+        VfxSpawner.EnemyDeath(pivot, ground, color, scale);
     }
 
     private void SpawnExplosion()

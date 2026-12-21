@@ -42,6 +42,9 @@ public sealed class Boss : MonoBehaviour
     private const float MinMeleeDamage = 1f;
     private const float FallbackMeleeDamage = 10f;
     private const float MinSegmentLengthSqr = 0.000001f;
+    private const float DashChargeInterval = 0.06f;
+    private const float BossDeathRadiusFactor = 1.4f;
+    private const float FallbackBossDeathRadius = 4f;
 
     private Enemy _enemy;
     private Health _health;
@@ -67,6 +70,7 @@ public sealed class Boss : MonoBehaviour
     private Vector3 _dashStart;
     private Vector3 _dashEnd;
     private float _dashTimer;
+    private float _dashFxTimer;
     private bool _dashHit;
 
     private void Awake()
@@ -177,6 +181,10 @@ public sealed class Boss : MonoBehaviour
         if (phase > _phase)
         {
             _phase = phase;
+            VfxSpawner.BossPhaseShift(
+                transform.position,
+                new Vector3(transform.position.x, GetGroundY(), transform.position.z),
+                VfxSpawner.PhaseShiftColor);
 
             if (_state == BossState.Chase)
                 _abilityTimer = Mathf.Min(_abilityTimer, PhaseChangeCooldownCap);
@@ -348,15 +356,28 @@ public sealed class Boss : MonoBehaviour
 
         _state = BossState.DashWindup;
         _stateTimer = _settings.DashWindup;
+        _dashFxTimer = 0f;
+        VfxSpawner.DashCharge(origin, VfxSpawner.DangerColor);
         PlayAttackAnimation();
     }
 
     private void TickDashWindup()
     {
         _stateTimer -= Time.deltaTime;
+        _dashFxTimer -= Time.deltaTime;
 
         if (_stateTimer > 0f)
+        {
+            if (_dashFxTimer <= 0f)
+            {
+                _dashFxTimer = DashChargeInterval;
+                VfxSpawner.DashCharge(
+                    new Vector3(transform.position.x, GetGroundY(), transform.position.z),
+                    VfxSpawner.DangerColor);
+            }
+
             return;
+        }
 
         CancelTelegraph();
         _state = BossState.Dash;
@@ -375,6 +396,10 @@ public sealed class Boss : MonoBehaviour
         Vector3 next = Vector3.Lerp(_dashStart, _dashEnd, progress);
         next.y = _dashStart.y;
         transform.position = next;
+        VfxSpawner.DashSpray(
+            new Vector3(previous.x, GetGroundY(), previous.z),
+            next - previous,
+            VfxSpawner.DangerColor);
 
         if (_dashHit == false && _playerHealth != null && _playerHealth.CurrentHealth > 0f)
         {
@@ -383,12 +408,16 @@ public sealed class Boss : MonoBehaviour
             if (distance <= _settings.DashHitRadius)
             {
                 _playerHealth.TakeDamage(GetMeleeDamage() * _settings.DashDamageMultiplier);
+                VfxSpawner.BossDashImpact(_player.position, VfxSpawner.DangerColor);
                 _dashHit = true;
             }
         }
 
         if (progress >= 1f)
+        {
+            VfxSpawner.DashEnd(new Vector3(next.x, GetGroundY(), next.z), VfxSpawner.DangerColor);
             EnterRecover();
+        }
     }
 
     private void StartSummon()
@@ -398,6 +427,11 @@ public sealed class Boss : MonoBehaviour
         _state = BossState.Summon;
         _stateTimer = _settings.SummonCastTime;
         SetBaseBehaviourEnabled(false);
+        VfxSpawner.SummonTelegraph(
+            new Vector3(transform.position.x, GetGroundY(), transform.position.z),
+            _settings.SummonRadius,
+            _settings.SummonCastTime,
+            VfxSpawner.SummonColor);
         PlayAttackAnimation();
     }
 
@@ -423,6 +457,7 @@ public sealed class Boss : MonoBehaviour
             return;
 
         float startAngle = UnityEngine.Random.Range(0f, FullCircleDegrees);
+        float groundY = GetGroundY();
 
         for (int i = 0; i < archetypes.Length; i++)
         {
@@ -430,6 +465,7 @@ public sealed class Boss : MonoBehaviour
             Vector3 offset = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * _settings.SummonRadius;
             Vector3 position = ClampToArenaXZ(transform.position + offset, _settings.SummonArenaInset);
             _summonAdd(archetypes[i], position);
+            VfxSpawner.SummonSpawn(new Vector3(position.x, groundY, position.z), VfxSpawner.SummonColor);
         }
     }
 
@@ -591,5 +627,9 @@ public sealed class Boss : MonoBehaviour
         _state = BossState.Dead;
         CancelTelegraph();
         SetBaseBehaviourEnabled(false);
+
+        Vector3 pivot = transform.position;
+        float radius = _settings != null ? _settings.CircleRadius * BossDeathRadiusFactor : FallbackBossDeathRadius;
+        VfxSpawner.BossDeath(pivot, new Vector3(pivot.x, GetGroundY(), pivot.z), radius);
     }
 }

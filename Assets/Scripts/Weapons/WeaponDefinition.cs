@@ -6,6 +6,9 @@ public class WeaponDefinition : ScriptableObject
 {
     private const float MinShootDelay = 0.01f;
     private const float MinProjectileSpeed = 0.1f;
+    private const float DefaultVfxScale = 1f;
+    private const float DefaultTrailWidth = 0.14f;
+    private const float DefaultTrailLifetime = 0.12f;
 
     [SerializeField] private string _title = "Оружие";
     [SerializeField] private float _minDamage = 3f;
@@ -24,6 +27,12 @@ public class WeaponDefinition : ScriptableObject
     [SerializeField] private Vector3 _modelLocalEuler;
     [SerializeField] private float _modelScale = 1f;
     [SerializeField] private Vector3 _muzzleLocalPosition;
+
+    [Header("Эффекты")]
+    [SerializeField] private Color _vfxColor = new Color(0.3f, 1f, 0.7f, 1f);
+    [SerializeField] private float _vfxScale = 1f;
+    [SerializeField] private float _trailWidth = 0.14f;
+    [SerializeField] private float _trailLifetime = 0.12f;
 
     public string Title => _title;
 
@@ -54,6 +63,14 @@ public class WeaponDefinition : ScriptableObject
     public float ModelScale => _modelScale > 0f ? _modelScale : 1f;
 
     public Vector3 MuzzleLocalPosition => _muzzleLocalPosition;
+
+    public Color VfxColor => _vfxColor;
+
+    public float VfxScale => _vfxScale > 0f ? _vfxScale : DefaultVfxScale;
+
+    public float TrailWidth => _trailWidth > 0f ? _trailWidth : DefaultTrailWidth;
+
+    public float TrailLifetime => _trailLifetime > 0f ? _trailLifetime : DefaultTrailLifetime;
 
     public string GetDescription()
     {

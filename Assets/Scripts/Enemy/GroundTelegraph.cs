@@ -67,6 +67,13 @@ public sealed class GroundTelegraph : MonoBehaviour
         if (_resolved == false)
         {
             _resolved = true;
+            VfxSpawner.TelegraphImpact(
+                transform.position,
+                _shape,
+                _forward,
+                _radius,
+                _halfAngleDegrees,
+                VfxSpawner.DangerColor);
             DealDamage();
         }
 
@@ -159,6 +166,14 @@ public sealed class GroundTelegraph : MonoBehaviour
         _inner = CreateLine("Inner", pointCount, InnerWidth);
 
         UpdateVisuals(0f);
+        VfxSpawner.TelegraphFill(
+            transform.position,
+            _shape,
+            _forward,
+            _radius,
+            _halfAngleDegrees,
+            _delay,
+            VfxSpawner.DangerColor);
     }
 
     private void DealDamage()

@@ -180,6 +180,10 @@ public class Weapon : MonoBehaviour
         int pierce = Pierce;
         float spread = Mathf.Max(_definition.SpreadAngle, MultiProjectileSpreadStep * (projectileCount - 1));
         Quaternion aimRotation = GetAimRotation();
+        Color vfxColor = _definition.VfxColor;
+        float vfxScale = _definition.VfxScale;
+        float trailWidth = _definition.TrailWidth;
+        float trailLifetime = _definition.TrailLifetime;
 
         for (int i = 0; i < projectileCount; i++)
         {
@@ -202,8 +206,9 @@ public class Weapon : MonoBehaviour
             float damageRoll = UnityEngine.Random.Range(_definition.MinDamage, _definition.MaxDamage);
             float damage = damageRoll * _damageMultiplier;
             float roll01 = Mathf.InverseLerp(_definition.MinDamage, _definition.MaxDamage, damageRoll);
+            bool isCritical = CritChance > 0f && UnityEngine.Random.value < CritChance;
 
-            if (CritChance > 0f && UnityEngine.Random.value < CritChance)
+            if (isCritical)
             {
                 damage *= CritMultiplier;
                 roll01 = 1f;
@@ -215,8 +220,11 @@ public class Weapon : MonoBehaviour
             projectile.SetDamage(damage, roll01);
             projectile.SetSpeed(_definition.ProjectileSpeed);
             projectile.SetPierce(pierce);
+            projectile.SetCritical(isCritical);
+            projectile.SetVisual(vfxColor, vfxScale, trailWidth, trailLifetime);
         }
 
+        VfxSpawner.MuzzleFlash(_shootPoint.position, aimRotation * Vector3.forward, vfxColor, vfxScale);
         _currentAmmo = Mathf.Max(0, _currentAmmo - 1);
         Changed?.Invoke();
 

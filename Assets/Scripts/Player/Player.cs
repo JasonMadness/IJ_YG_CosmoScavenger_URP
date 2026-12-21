@@ -46,6 +46,7 @@ public class Player : MonoBehaviour
 
     private void OnEnable()
     {
+        _health.Damaged += HandleDamaged;
         _playerMover.MoveDirectionChanged += _playerRotator.OnMoveDirectionChanged;
         _enemyDetector.ClosestEnemyDetected += _playerRotator.OnEnemyDetected;
         _enemyDetector.ClosestEnemyDetected += _playerShooter.OnEnemyDetected;
@@ -53,6 +54,7 @@ public class Player : MonoBehaviour
 
     private void OnDisable()
     {
+        _health.Damaged -= HandleDamaged;
         _playerMover.MoveDirectionChanged -= _playerRotator.OnMoveDirectionChanged;
         _enemyDetector.ClosestEnemyDetected -= _playerRotator.OnEnemyDetected;
         _enemyDetector.ClosestEnemyDetected -= _playerShooter.OnEnemyDetected;
@@ -126,5 +128,10 @@ public class Player : MonoBehaviour
     public void IncreaseReloadSpeed(float percent)
     {
         _playerShooter.IncreaseReloadSpeed(percent);
+    }
+
+    private void HandleDamaged(float damage)
+    {
+        VfxSpawner.PlayerDamaged(damage);
     }
 }
