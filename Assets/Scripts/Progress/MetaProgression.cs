@@ -3,16 +3,16 @@ using UnityEngine;
 
 public sealed class MetaProgression : MonoBehaviour
 {
+    public const int CurrentSaveVersion = 4;
+
     private const int InitialLevel = 1;
     private const int BaseExperienceRequirement = 100;
     private const int RequirementIncrease = 50;
     private const float SaveDelay = 1f;
-    private const int CurrentSaveVersion = 3;
     private const int FirstSaveVersionWithBonuses = 2;
     private const double RoundOffset = 0.5;
 
-    [SerializeField] private int _storyLineIndex;
-    [SerializeField] private int _storyLineCount = 5;
+    [SerializeField] private int _completedLevels;
     [SerializeField] private float _bonusDamage;
     [SerializeField] private float _bonusMoveSpeed;
     [SerializeField] private float _bonusAttackSpeed;
@@ -37,11 +37,15 @@ public sealed class MetaProgression : MonoBehaviour
 
     public float ExperienceProgress => _experience.Progress;
 
-    public int StoryLineIndex => _storyLineIndex;
+    public int CompletedLevels => _completedLevels;
 
-    public int StoryLineCount => _storyLineCount;
+    public int CollectedParts => _completedLevels;
 
-    public bool IsStoryFinished => _storyLineIndex >= _storyLineCount;
+    public int TotalLevels => StoryModeSession.TotalLevels;
+
+    public int MaxUnlockedLevel => Mathf.Min(StoryModeSession.TotalLevels, _completedLevels + 1);
+
+    public bool IsStoryFinished => _completedLevels >= StoryModeSession.TotalLevels;
 
     public float BonusDamage => _bonusDamage;
 
@@ -63,7 +67,7 @@ public sealed class MetaProgression : MonoBehaviour
 
     public event Action MetaLevelIncreased;
 
-    public event Action StoryAdvanced;
+    public event Action<int> LevelCompleted;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void Initialize()
@@ -119,7 +123,7 @@ public sealed class MetaProgression : MonoBehaviour
 
         Changed = null;
         MetaLevelIncreased = null;
-        StoryAdvanced = null;
+        LevelCompleted = null;
     }
 
     public void AddExperience(int amount)
@@ -182,20 +186,34 @@ public sealed class MetaProgression : MonoBehaviour
         return true;
     }
 
-    public void AdvanceStory()
+    public bool CompleteLevel(int level)
     {
-        if (IsStoryFinished)
-            return;
+        if (StoryModeSession.IsValidLevel(level) == false)
+            return false;
 
-        _storyLineIndex++;
-        StoryAdvanced?.Invoke();
+        if (level != _completedLevels + 1)
+            return false;
+
+        _completedLevels = level;
+        LevelCompleted?.Invoke(level);
         NotifyChanged();
+        return true;
+    }
+
+    public bool IsLevelCompleted(int level)
+    {
+        return StoryModeSession.IsValidLevel(level) && level <= _completedLevels;
+    }
+
+    public bool IsLevelUnlocked(int level)
+    {
+        return StoryModeSession.IsValidLevel(level) && level <= MaxUnlockedLevel;
     }
 
     public void ResetToBase()
     {
         _experience.Reset();
-        _storyLineIndex = 0;
+        _completedLevels = 0;
         _bonusDamage = 0f;
         _bonusMoveSpeed = 0f;
         _bonusAttackSpeed = 0f;
@@ -291,8 +309,7 @@ public sealed class MetaProgression : MonoBehaviour
         data.MetaLevel = _experience.Level;
         data.CurrentExperience = _experience.CurrentExperience;
         data.RequiredExperience = _experience.RequiredExperience;
-        data.StoryLineIndex = _storyLineIndex;
-        data.StoryLineCount = _storyLineCount;
+        data.CompletedLevels = _completedLevels;
         data.BonusDamage = _bonusDamage;
         data.BonusMoveSpeed = _bonusMoveSpeed;
         data.BonusAttackSpeed = _bonusAttackSpeed;
@@ -311,8 +328,7 @@ public sealed class MetaProgression : MonoBehaviour
             return;
 
         _experience.Restore(data.MetaLevel, data.CurrentExperience, data.RequiredExperience);
-        _storyLineCount = Mathf.Max(1, data.StoryLineCount);
-        _storyLineIndex = Mathf.Clamp(data.StoryLineIndex, 0, _storyLineCount);
+        _completedLevels = Mathf.Clamp(data.CompletedLevels, 0, StoryModeSession.TotalLevels);
         _bonusDamage = SanitizeBonus(data.BonusDamage);
         _bonusMoveSpeed = SanitizeBonus(data.BonusMoveSpeed);
         _bonusAttackSpeed = SanitizeBonus(data.BonusAttackSpeed);

@@ -47,7 +47,14 @@ public class WeaponHudView : MonoBehaviour
             _reloadSlider.value = isReloading ? _weapon.ReloadProgress : 0f;
         }
 
+        bool showReloadHint = currentAmmo < magazineSize;
+
         if (_reloadLabel != null)
-            _reloadLabel.text = isReloading ? "Перезарядка..." : "Перезарядка";
+        {
+            _reloadLabel.gameObject.SetActive(showReloadHint);
+
+            if (showReloadHint)
+                _reloadLabel.text = isReloading ? "Перезарядка..." : "Нажмите R для перезарядки";
+        }
     }
 }

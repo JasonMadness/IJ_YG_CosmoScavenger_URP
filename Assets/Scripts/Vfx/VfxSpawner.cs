@@ -534,6 +534,57 @@ public static class VfxSpawner
     private const float SectorGlowUpMin = 0.4f;
     private const float SectorGlowUpMax = 1.2f;
 
+    private const int PartDropSparkCount = 16;
+    private const int PartCollectedSparkCount = 12;
+    private const int PartCollectedGlowCount = 10;
+    private const float PartDropRippleStart = 0.2f;
+    private const float PartDropRippleEnd = 1.6f;
+    private const float PartDropRippleDuration = 0.45f;
+    private const float PartDropRippleAlpha = 0.9f;
+    private const float PartDropDiscStart = 0.15f;
+    private const float PartDropDiscEnd = 0.9f;
+    private const float PartDropDiscDuration = 0.35f;
+    private const float PartDropDiscAlpha = 0.5f;
+    private const float PartDropStarStart = 0.5f;
+    private const float PartDropStarEnd = 2.2f;
+    private const float PartDropStarDuration = 0.25f;
+    private const float PartDropStarAlpha = 1f;
+    private const float PartDropDotStart = 0.8f;
+    private const float PartDropDotEnd = 2.6f;
+    private const float PartDropDotDuration = 0.35f;
+    private const float PartDropDotAlpha = 0.8f;
+    private const float PartDropSparkCone = 0.8f;
+    private const float PartDropSparkSpeedMin = 1.5f;
+    private const float PartDropSparkSpeedMax = 5f;
+    private const float PartDropSparkLifeMin = 0.25f;
+    private const float PartDropSparkLifeMax = 0.5f;
+    private const float PartDropSparkSizeMin = 0.06f;
+    private const float PartDropSparkSizeMax = 0.12f;
+    private const float PartDropSparkUpward = 0.5f;
+    private const float PartCollectedStarStart = 0.6f;
+    private const float PartCollectedStarEnd = 2.4f;
+    private const float PartCollectedStarDuration = 0.24f;
+    private const float PartCollectedRingStart = 0.4f;
+    private const float PartCollectedRingEnd = 2.8f;
+    private const float PartCollectedRingDuration = 0.32f;
+    private const float PartCollectedRingAlpha = 0.95f;
+    private const float PartCollectedSparkCone = 0.9f;
+    private const float PartCollectedSparkSpeedMin = 1.5f;
+    private const float PartCollectedSparkSpeedMax = 5.5f;
+    private const float PartCollectedSparkLifeMin = 0.2f;
+    private const float PartCollectedSparkLifeMax = 0.45f;
+    private const float PartCollectedSparkSizeMin = 0.06f;
+    private const float PartCollectedSparkSizeMax = 0.12f;
+    private const float PartCollectedSparkUpward = 0.5f;
+    private const float PartCollectedGlowSpread = 0.25f;
+    private const float PartCollectedGlowSpeedMin = 0.8f;
+    private const float PartCollectedGlowSpeedMax = 3f;
+    private const float PartCollectedGlowLifeMin = 0.25f;
+    private const float PartCollectedGlowLifeMax = 0.5f;
+    private const float PartCollectedGlowSizeMin = 0.1f;
+    private const float PartCollectedGlowSizeMax = 0.22f;
+    private const float PartCollectedGlowUpward = 0.3f;
+
     public static readonly Color DefaultPlayerColor = new Color(0.3f, 1f, 0.7f, 1f);
     public static readonly Color EnemyProjectileColor = new Color(1f, 0.32f, 0.14f, 1f);
     public static readonly Color DangerColor = new Color(1f, 0.26f, 0.12f, 1f);
@@ -542,6 +593,7 @@ public static class VfxSpawner
     public static readonly Color ShieldedDeathColor = new Color(0.3f, 0.78f, 1f, 1f);
     public static readonly Color SummonColor = new Color(0.82f, 0.28f, 1f, 1f);
     public static readonly Color PhaseShiftColor = new Color(1f, 0.16f, 0.1f, 1f);
+    public static readonly Color PartColor = new Color(1f, 0.78f, 0.22f, 1f);
 
     private static readonly Color SmokeColor = new Color(0.26f, 0.24f, 0.23f, 0.55f);
     private static readonly Color HotExplosionColor = new Color(1f, 0.3f, 0.1f, 1f);
@@ -1441,6 +1493,122 @@ public static class VfxSpawner
             DashEndSmokeSizeMax,
             SmokeTint(color));
         CameraShake.PlayAt(ground, DashEndShakeAmplitude, DashEndShakeRadius, DashEndShakeDuration);
+    }
+
+    public static void PartDrop(Vector3 groundPosition)
+    {
+        Vector3 ground = GroundPoint(groundPosition);
+        Vector3 center = ground + Vector3.up * ExplosionCenterHeight;
+        Color bright = Color.Lerp(PartColor, Color.white, BrightMixHigh);
+
+        SpawnGroundRipple(
+            ground,
+            PartDropRippleStart,
+            PartDropRippleEnd,
+            PartDropRippleDuration,
+            bright,
+            PartDropRippleAlpha,
+            0f,
+            0f);
+        SpawnGroundDisc(
+            ground,
+            PartDropDiscStart,
+            PartDropDiscEnd,
+            PartDropDiscDuration,
+            PartColor,
+            PartDropDiscAlpha,
+            0f,
+            0f,
+            0f);
+        SpawnBillboardFlash(
+            VfxAssets.AdditiveStar,
+            center,
+            bright,
+            PartDropStarStart,
+            PartDropStarEnd,
+            PartDropStarDuration,
+            PartDropStarAlpha,
+            Random.Range(0f, FullCircleDegrees));
+        SpawnBillboardFlash(
+            VfxAssets.AdditiveSoftDot,
+            center,
+            PartColor,
+            PartDropDotStart,
+            PartDropDotEnd,
+            PartDropDotDuration,
+            PartDropDotAlpha,
+            0f);
+        EmitSparkBurst(
+            center,
+            Vector3.up,
+            PartDropSparkCone,
+            PartDropSparkCount,
+            PartDropSparkSpeedMin,
+            PartDropSparkSpeedMax,
+            PartDropSparkLifeMin,
+            PartDropSparkLifeMax,
+            PartDropSparkSizeMin,
+            PartDropSparkSizeMax,
+            bright,
+            PartDropSparkUpward);
+    }
+
+    public static void PartCollected(Vector3 position)
+    {
+        Color bright = Color.Lerp(PartColor, Color.white, BrightMixHigh);
+
+        SpawnBillboardFlash(
+            VfxAssets.AdditiveStar,
+            position,
+            bright,
+            PartCollectedStarStart,
+            PartCollectedStarEnd,
+            PartCollectedStarDuration,
+            PartDropStarAlpha,
+            Random.Range(0f, FullCircleDegrees));
+        SpawnBillboardFlash(
+            VfxAssets.AdditiveRing,
+            position,
+            Color.Lerp(PartColor, Color.white, RingBrightMix),
+            PartCollectedRingStart,
+            PartCollectedRingEnd,
+            PartCollectedRingDuration,
+            PartCollectedRingAlpha,
+            0f);
+        SpawnBillboardFlash(
+            VfxAssets.AdditiveSoftDot,
+            position,
+            PartColor,
+            PartDropDotStart,
+            PartDropDotEnd,
+            PartDropDotDuration,
+            PartDropDotAlpha,
+            0f);
+        EmitSparkBurst(
+            position,
+            Vector3.up,
+            PartCollectedSparkCone,
+            PartCollectedSparkCount,
+            PartCollectedSparkSpeedMin,
+            PartCollectedSparkSpeedMax,
+            PartCollectedSparkLifeMin,
+            PartCollectedSparkLifeMax,
+            PartCollectedSparkSizeMin,
+            PartCollectedSparkSizeMax,
+            bright,
+            PartCollectedSparkUpward);
+        EmitGlowBurst(
+            position,
+            PartCollectedGlowCount,
+            PartCollectedGlowSpread,
+            PartCollectedGlowSpeedMin,
+            PartCollectedGlowSpeedMax,
+            PartCollectedGlowLifeMin,
+            PartCollectedGlowLifeMax,
+            PartCollectedGlowSizeMin,
+            PartCollectedGlowSizeMax,
+            PartColor,
+            PartCollectedGlowUpward);
     }
 
     private static void SpawnImpact(Vector3 position, Vector3 normal, Color color, float scale, bool critical)

@@ -8,7 +8,7 @@ public sealed class MetaProgressionData
     [SerializeField] private int _currentExperience;
     [SerializeField] private int _requiredExperience = 100;
     [SerializeField] private int _storyLineIndex;
-    [SerializeField] private int _storyLineCount = 5;
+    [SerializeField] private int _completedLevels;
     [SerializeField] private float _bonusDamage;
     [SerializeField] private float _bonusMoveSpeed;
     [SerializeField] private float _bonusAttackSpeed;
@@ -37,16 +37,10 @@ public sealed class MetaProgressionData
         set => _requiredExperience = Mathf.Max(1, value);
     }
 
-    public int StoryLineIndex
+    public int CompletedLevels
     {
-        get => _storyLineIndex;
-        set => _storyLineIndex = Mathf.Max(0, value);
-    }
-
-    public int StoryLineCount
-    {
-        get => _storyLineCount;
-        set => _storyLineCount = Mathf.Max(1, value);
+        get => _completedLevels;
+        set => _completedLevels = Mathf.Clamp(value, 0, StoryModeSession.TotalLevels);
     }
 
     public float BonusDamage
@@ -108,8 +102,14 @@ public sealed class MetaProgressionData
         _metaLevel = Mathf.Max(1, _metaLevel);
         _requiredExperience = Mathf.Max(1, _requiredExperience);
         _currentExperience = Mathf.Clamp(_currentExperience, 0, _requiredExperience - 1);
-        _storyLineCount = Mathf.Max(1, _storyLineCount);
-        _storyLineIndex = Mathf.Clamp(_storyLineIndex, 0, _storyLineCount);
+
+        if (_saveVersion < MetaProgression.CurrentSaveVersion)
+        {
+            _completedLevels = Mathf.Clamp(_storyLineIndex, 0, StoryModeSession.TotalLevels);
+            _storyLineIndex = 0;
+        }
+
+        _completedLevels = Mathf.Clamp(_completedLevels, 0, StoryModeSession.TotalLevels);
         _bonusDamage = SanitizeBonus(_bonusDamage);
         _bonusMoveSpeed = SanitizeBonus(_bonusMoveSpeed);
         _bonusAttackSpeed = SanitizeBonus(_bonusAttackSpeed);

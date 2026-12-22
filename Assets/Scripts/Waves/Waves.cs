@@ -13,6 +13,7 @@ public class Waves : MonoBehaviour
 
     [Header("Прогрессия")]
     [SerializeField] private WaveEnemyProgression _progression = new();
+    [SerializeField] private StoryLevelScaling _levelScaling = new();
 
     [Header("Арена")]
     [SerializeField] private ArenaSettings _arenaSettings = new();
@@ -36,6 +37,7 @@ public class Waves : MonoBehaviour
     private readonly List<EnemyArchetype> _spawnBuffer = new();
     private readonly Queue<EnemyEliteKind> _eliteOrder = new();
     private readonly List<EnemyEliteKind> _eliteBuffer = new();
+    private readonly List<Enemy> _dismissBuffer = new();
 
     private WaveRules _rules;
     private WaveSpawner _spawner;
@@ -43,13 +45,19 @@ public class Waves : MonoBehaviour
     private StrayEnemyGuard _guard;
 
     private WavePhase _phase;
+    private int _level = StoryModeSession.FirstLevel;
     private float _lastSpawnTime;
     private float _pauseStartedAt;
     private EnemyWaveScale _currentScale;
+    private Enemy _boss;
+
+    public int CurrentLevel => _level;
 
     public int CurrentWave => _currentWave;
 
     public WavePhase Phase => _phase;
+
+    public Vector3 BossDeathPosition { get; private set; }
 
     public float PauseSecondsRemaining
     {
@@ -103,6 +111,7 @@ public class Waves : MonoBehaviour
 
     private void Start()
     {
+        _level = StoryModeSession.ClampLevel(StoryModeSession.SelectedLevel);
         _currentWave = InitialWave;
         PrepareWave(_currentWave);
         _phase = WavePhase.Spawning;
@@ -148,6 +157,9 @@ public class Waves : MonoBehaviour
             _tracker.Clear();
         }
 
+        _boss = null;
+        _dismissBuffer.Clear();
+
         if (_guard != null)
             _guard.Clear();
     }
@@ -187,8 +199,9 @@ public class Waves : MonoBehaviour
 
     private void PrepareWave(int wave)
     {
-        _currentScale = _progression.GetScale(wave);
-        _progression.GetComposition(wave).BuildSpawnOrder(_rules.CountForWave(wave), _spawnBuffer);
+        _currentScale = _levelScaling.Scale(_progression.GetScale(wave), _level);
+        int count = _levelScaling.ScaleCount(_rules.CountForWave(wave), _level);
+        _progression.GetComposition(wave).BuildSpawnOrder(count, _spawnBuffer);
         _spawnOrder.Clear();
 
         foreach (EnemyArchetype archetype in _spawnBuffer)
@@ -202,7 +215,7 @@ public class Waves : MonoBehaviour
         _eliteOrder.Clear();
         _eliteBuffer.Clear();
 
-        float chance = _progression.GetEliteChance(wave);
+        float chance = _levelScaling.ScaleEliteChance(_progression.GetEliteChance(wave), _level);
 
         if (total <= 0 || chance <= 0f)
         {
@@ -268,14 +281,16 @@ public class Waves : MonoBehaviour
     {
         _phase = WavePhase.Boss;
 
-        Enemy boss = _spawner.SpawnBoss(_progression.GetBossScale());
+        _boss = _spawner.SpawnBoss(_levelScaling.Scale(_progression.GetBossScale(), _level));
 
-        if (boss == null)
+        if (_boss == null)
         {
+            BossDeathPosition = _player != null ? _player.transform.position : Vector3.zero;
             _session.Win();
             return;
         }
 
+        Enemy boss = _boss;
         _tracker.Track(boss);
 
         Boss bossBehaviour = boss.GetComponent<Boss>();
@@ -318,6 +333,45 @@ public class Waves : MonoBehaviour
 
         if (enemy != null && enemy.IsElite)
             _stats.RegisterEliteKill();
+
+        if (enemy == null || enemy != _boss || _phase != WavePhase.Boss)
+            return;
+
+        RecordBossDeathPosition(enemy);
+        DismissRemainingSummons();
+        _boss = null;
+        _session.Win();
+    }
+
+    private void RecordBossDeathPosition(Enemy boss)
+    {
+        Vector3 pivot = boss.transform.position;
+        float groundY = pivot.y - boss.GetPivotToFeet();
+        BossDeathPosition = new Vector3(pivot.x, groundY, pivot.z);
+    }
+
+    private void DismissRemainingSummons()
+    {
+        _dismissBuffer.Clear();
+
+        foreach (Enemy enemy in _tracker.Living)
+        {
+            if (enemy != null && enemy != _boss)
+                _dismissBuffer.Add(enemy);
+        }
+
+        _tracker.Clear();
+        _guard.Clear();
+
+        for (int i = 0; i < _dismissBuffer.Count; i++)
+        {
+            Enemy enemy = _dismissBuffer[i];
+
+            if (enemy != null)
+                enemy.DismissSilently();
+        }
+
+        _dismissBuffer.Clear();
     }
 
     private void HandleGameEnded(bool victory)

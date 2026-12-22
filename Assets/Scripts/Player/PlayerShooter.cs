@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class PlayerShooter : MonoBehaviour
 {
@@ -34,6 +35,9 @@ public class PlayerShooter : MonoBehaviour
 
     private void Update()
     {
+        if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame)
+            _weapon.RequestReload();
+
         if (_target == null)
             return;
         if (_hasTarget == false)

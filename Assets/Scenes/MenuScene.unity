@@ -531,7 +531,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8dd1e7f4c756e0d4d8d270a548099369, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _gameSceneName: GameScene
+  _mapSceneName: LevelMapScene
   _startButton: {fileID: 1049298383}
   _shopButton: {fileID: 1900000005}
   _resetProgressButton: {fileID: 1900000604}

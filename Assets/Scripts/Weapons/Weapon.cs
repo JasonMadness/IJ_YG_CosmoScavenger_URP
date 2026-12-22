@@ -57,6 +57,13 @@ public class Weapon : MonoBehaviour
 
     public bool IsReloading => _isReloading;
 
+    public bool CanReload => _definition != null && _isReloading == false && _currentAmmo < MagazineSize;
+
+    public void RequestReload()
+    {
+        BeginReload();
+    }
+
     public float CurrentReloadDuration => (_definition != null ? _definition.ReloadDuration : DefaultReloadDuration) * _reloadDelayMultiplier;
 
     public float MinReloadDuration => (_definition != null ? _definition.ReloadDuration : DefaultReloadDuration) * MinReloadDelayMultiplier;

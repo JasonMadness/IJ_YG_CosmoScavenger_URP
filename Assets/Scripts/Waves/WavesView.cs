@@ -42,9 +42,9 @@ public class WavesView : MonoBehaviour
                 return "Волна " + (_waves.CurrentWave + 1) + " через "
                        + Mathf.CeilToInt(_waves.PauseSecondsRemaining) + " сек";
             case WavePhase.Boss:
-                return "Волна " + _waves.CurrentWave + ": БОСС";
+                return "Уровень " + _waves.CurrentLevel + " · Волна " + _waves.CurrentWave + ": БОСС";
             default:
-                return "Волна " + _waves.CurrentWave;
+                return "Уровень " + _waves.CurrentLevel + " · Волна " + _waves.CurrentWave;
         }
     }
 }

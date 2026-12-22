@@ -218,6 +218,14 @@ public class Enemy : MonoBehaviour
             _enemyRangedAttack.enabled = enabled;
     }
 
+    public void DismissSilently()
+    {
+        if (_enemyPool != null)
+            _enemyPool.Release(this);
+        else
+            Destroy(gameObject);
+    }
+
     public Vector3 GetDamageNumberPosition()
     {
         float topY = transform.position.y;

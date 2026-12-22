@@ -7,11 +7,20 @@ public sealed class RunResultsPresenter : MonoBehaviour
     private const float PausedTimeScale = 0f;
     private const float NormalTimeScale = 1f;
     private const float PercentMultiplier = 100f;
+    private const float CharacterTargetHeight = 1f;
+    private const float MinPickupDelay = 0.1f;
+    private const float MinResultsDelay = 0f;
 
     [Header("Ссылки")]
     [SerializeField] private Waves _waves;
     [SerializeField] private Pause _pause;
     [SerializeField] private UpgradeSelectionView _upgradeSelection;
+    [SerializeField] private Player _player;
+    [SerializeField] private VictoryBannerView _victoryBanner;
+
+    [Header("Победа")]
+    [SerializeField] private float _partPickupDelay = 2.5f;
+    [SerializeField] private float _resultsDelayAfterPickup = 0.8f;
 
     [Header("Панель результатов")]
     [SerializeField] private GameObject _panel;
@@ -19,23 +28,41 @@ public sealed class RunResultsPresenter : MonoBehaviour
     [SerializeField] private Text _rewardLabel;
     [SerializeField] private Text _progressLabel;
     [SerializeField] private Button _restartButton;
-    [SerializeField] private Button _menuButton;
+    [SerializeField] private Button _mapButton;
 
     [Header("Сцены")]
     [SerializeField] private string _gameSceneName = "GameScene";
-    [SerializeField] private string _menuSceneName = "MenuScene";
+    [SerializeField] private string _mapSceneName = "LevelMapScene";
 
     [Header("Награда")]
     [SerializeField] private RunRewardSettings _rewardSettings = new();
 
-    private bool _rewardGranted;
+    private PartPickup _partPickup;
+    private RunReward _pendingReward;
+    private int _level;
+    private float _victoryTimer;
+    private float _resultsTimer;
+    private bool _runEnded;
+    private bool _victorySequenceActive;
+    private bool _resultsDelayActive;
+    private bool _pendingVictory;
+    private bool _pendingNewPart;
+
+    private float PickupDelay => Mathf.Max(MinPickupDelay, _partPickupDelay);
+
+    private float ResultsDelay => Mathf.Max(MinResultsDelay, _resultsDelayAfterPickup);
 
     private void Awake()
     {
-        _rewardGranted = false;
+        _runEnded = false;
+        _victorySequenceActive = false;
+        _resultsDelayActive = false;
 
         if (_panel != null)
             _panel.SetActive(false);
+
+        if (_victoryBanner != null)
+            _victoryBanner.Hide();
     }
 
     private void OnEnable()
@@ -43,11 +70,23 @@ public sealed class RunResultsPresenter : MonoBehaviour
         if (_restartButton != null)
             _restartButton.onClick.AddListener(RestartRun);
 
-        if (_menuButton != null)
-            _menuButton.onClick.AddListener(ReturnToMenu);
+        if (_mapButton != null)
+            _mapButton.onClick.AddListener(OpenLevelMap);
 
         if (_waves != null)
             _waves.Ended += HandleRunEnded;
+    }
+
+    private void Update()
+    {
+        if (_victorySequenceActive)
+        {
+            TickVictorySequence();
+            return;
+        }
+
+        if (_resultsDelayActive)
+            TickResultsDelay();
     }
 
     private void OnDisable()
@@ -55,8 +94,8 @@ public sealed class RunResultsPresenter : MonoBehaviour
         if (_restartButton != null)
             _restartButton.onClick.RemoveListener(RestartRun);
 
-        if (_menuButton != null)
-            _menuButton.onClick.RemoveListener(ReturnToMenu);
+        if (_mapButton != null)
+            _mapButton.onClick.RemoveListener(OpenLevelMap);
 
         if (_waves != null)
             _waves.Ended -= HandleRunEnded;
@@ -70,44 +109,147 @@ public sealed class RunResultsPresenter : MonoBehaviour
 
     private void HandleRunEnded(bool victory)
     {
-        if (_rewardGranted)
+        if (_runEnded)
             return;
 
-        _rewardGranted = true;
+        _runEnded = true;
+        _level = _waves != null
+            ? _waves.CurrentLevel
+            : StoryModeSession.ClampLevel(StoryModeSession.SelectedLevel);
 
         if (_upgradeSelection != null)
             _upgradeSelection.Hide();
 
-        if (_pause != null)
-            _pause.OnPauseNeeded();
-        else
-            Time.timeScale = PausedTimeScale;
+        if (victory)
+        {
+            BeginVictorySequence();
+            return;
+        }
 
+        RunReward reward = CalculateReward(false);
+        MetaProgression progression = MetaProgression.Instance;
+        ApplyReward(progression, false, reward);
+        PauseGame();
+        ShowResults(false, reward, progression, false);
+    }
+
+    private void BeginVictorySequence()
+    {
+        if (_player != null)
+            _player.SetControlEnabled(false);
+
+        MetaProgression progression = MetaProgression.Instance;
+        bool partExpected = progression == null || progression.IsLevelCompleted(_level) == false;
+
+        if (_victoryBanner != null)
+            _victoryBanner.Show(_level, partExpected);
+
+        _partPickup = null;
+
+        if (partExpected)
+        {
+            Vector3 dropPosition = _waves != null ? _waves.BossDeathPosition : transform.position;
+            _partPickup = PartPickup.Spawn(dropPosition);
+        }
+
+        _victoryTimer = 0f;
+        _victorySequenceActive = true;
+        _resultsDelayActive = false;
+    }
+
+    private void TickVictorySequence()
+    {
+        _victoryTimer += Time.unscaledDeltaTime;
+
+        if (_victoryTimer < PickupDelay)
+            return;
+
+        _victorySequenceActive = false;
+        BeginPickupCollect();
+    }
+
+    private void BeginPickupCollect()
+    {
+        if (_partPickup == null)
+        {
+            OnPartCollected();
+            return;
+        }
+
+        Vector3 target = _player != null
+            ? _player.transform.position + Vector3.up * CharacterTargetHeight
+            : _partPickup.transform.position;
+
+        _partPickup.Collect(target, OnPartCollected);
+    }
+
+    private void OnPartCollected()
+    {
+        _partPickup = null;
+
+        RunReward reward = CalculateReward(true);
+        MetaProgression progression = MetaProgression.Instance;
+        bool newPart = ApplyReward(progression, true, reward);
+
+        if (_victoryBanner != null && progression != null)
+            _victoryBanner.SetPartCollected(progression.CollectedParts, progression.TotalLevels, progression.IsStoryFinished, newPart);
+
+        _pendingReward = reward;
+        _pendingVictory = true;
+        _pendingNewPart = newPart;
+        _resultsTimer = 0f;
+        _resultsDelayActive = true;
+    }
+
+    private void TickResultsDelay()
+    {
+        _resultsTimer += Time.unscaledDeltaTime;
+
+        if (_resultsTimer < ResultsDelay)
+            return;
+
+        _resultsDelayActive = false;
+
+        if (_victoryBanner != null)
+            _victoryBanner.Hide();
+
+        PauseGame();
+        ShowResults(_pendingVictory, _pendingReward, MetaProgression.Instance, _pendingNewPart);
+    }
+
+    private RunReward CalculateReward(bool victory)
+    {
         int kills = _waves != null ? _waves.Kills : 0;
         int eliteKills = _waves != null ? _waves.EliteKills : 0;
         int completedWaves = _waves != null ? _waves.CompletedWaves : 0;
-        RunReward reward = RunRewardCalculator.Calculate(kills, completedWaves, eliteKills, victory, _rewardSettings);
-
-        MetaProgression progression = MetaProgression.Instance;
-        ApplyReward(progression, victory, reward);
-        ShowResults(victory, reward, progression);
+        return RunRewardCalculator.Calculate(kills, completedWaves, eliteKills, victory, _rewardSettings);
     }
 
-    private void ApplyReward(MetaProgression progression, bool victory, RunReward reward)
+    private bool ApplyReward(MetaProgression progression, bool victory, RunReward reward)
     {
         if (progression == null)
         {
             Debug.LogError($"[{nameof(RunResultsPresenter)}] {nameof(MetaProgression)} не инициализирована.", this);
-            return;
+            return false;
         }
 
         progression.AddExperience(reward.TotalExperience);
 
-        if (victory)
-            progression.AdvanceStory();
+        if (victory == false)
+            return false;
+
+        return progression.CompleteLevel(_level);
     }
 
-    private void ShowResults(bool victory, RunReward reward, MetaProgression progression)
+    private void PauseGame()
+    {
+        if (_pause != null)
+            _pause.OnPauseNeeded();
+        else
+            Time.timeScale = PausedTimeScale;
+    }
+
+    private void ShowResults(bool victory, RunReward reward, MetaProgression progression, bool newPart)
     {
         if (_titleLabel != null)
             _titleLabel.text = victory ? "Победа" : "Поражение";
@@ -116,7 +258,7 @@ public sealed class RunResultsPresenter : MonoBehaviour
             _rewardLabel.text = BuildRewardText(reward);
 
         if (_progressLabel != null)
-            _progressLabel.text = BuildProgressText(reward, progression);
+            _progressLabel.text = BuildProgressText(progression, victory, newPart);
 
         if (_panel != null)
             _panel.SetActive(true);
@@ -136,29 +278,42 @@ public sealed class RunResultsPresenter : MonoBehaviour
                + "Итого бонусов: +" + reward.TotalExperience;
     }
 
-    private string BuildProgressText(RunReward reward, MetaProgression progression)
+    private string BuildProgressText(MetaProgression progression, bool victory, bool newPart)
     {
         if (progression == null)
             return "Мета-прогрессия недоступна";
 
         int percent = Mathf.RoundToInt(progression.ExperienceProgress * PercentMultiplier);
+        string levelLine;
 
-        string text = "Мета-уровень: " + progression.MetaLevel + "\n"
-                      + "Опыт: " + progression.CurrentExperience + " / " + progression.RequiredExperience
-                      + " (" + percent + "%)\n"
-                      + "Сюжет: " + progression.StoryLineIndex + " / " + progression.StoryLineCount + "\n"
-                      + "Доступно бонусов: " + progression.AvailableBonuses;
+        if (victory == false)
+            levelLine = "Уровень " + _level + ": поражение";
+        else if (newPart)
+            levelLine = "Уровень " + _level + " пройден! Новая запчасть собрана.";
+        else
+            levelLine = "Уровень " + _level + " пройден повторно.";
 
-        return text;
+        string partsLine = "Запчасти: " + progression.CollectedParts + " / " + progression.TotalLevels;
+
+        if (progression.IsStoryFinished)
+            partsLine += " — корабль починен!\nБесконечный режим открыт!";
+
+        return levelLine + "\n"
+               + "Мета-уровень: " + progression.MetaLevel + "\n"
+               + "Опыт: " + progression.CurrentExperience + " / " + progression.RequiredExperience
+               + " (" + percent + "%)\n"
+               + partsLine + "\n"
+               + "Доступно бонусов: " + progression.AvailableBonuses;
     }
 
     private void RestartRun()
     {
+        StoryModeSession.SelectedLevel = StoryModeSession.ClampLevel(_level);
         LoadScene(_gameSceneName);
     }
 
-    private void ReturnToMenu()
+    private void OpenLevelMap()
     {
-        LoadScene(_menuSceneName);
+        LoadScene(_mapSceneName);
     }
 }

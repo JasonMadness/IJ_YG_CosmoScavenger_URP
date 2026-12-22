@@ -160,6 +160,8 @@ public sealed class VfxManager : MonoBehaviour
         particleObject.transform.SetParent(transform, false);
 
         ParticleSystem particleSystem = particleObject.AddComponent<ParticleSystem>();
+        particleSystem.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
         ParticleSystem.MainModule main = particleSystem.main;
         main.loop = true;
         main.playOnAwake = true;

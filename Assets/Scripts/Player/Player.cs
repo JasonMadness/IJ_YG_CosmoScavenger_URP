@@ -75,6 +75,18 @@ public class Player : MonoBehaviour
         _playerShooter.EquipWeapon(definition);
     }
 
+    public void SetControlEnabled(bool enabled)
+    {
+        if (_playerMover != null)
+            _playerMover.enabled = enabled;
+
+        if (_playerRotator != null)
+            _playerRotator.enabled = enabled;
+
+        if (_playerShooter != null)
+            _playerShooter.enabled = enabled;
+    }
+
     public void IncreaseDamage(float percent)
     {
         _playerShooter.IncreaseDamage(percent);

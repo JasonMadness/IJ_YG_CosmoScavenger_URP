@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 public sealed class MainMenuPresenter : MonoBehaviour
 {
-    [SerializeField] private string _gameSceneName = "GameScene";
+    [SerializeField] private string _mapSceneName = "LevelMapScene";
     [SerializeField] private Button _startButton;
     [SerializeField] private Button _shopButton;
     [SerializeField] private Button _resetProgressButton;
@@ -16,7 +16,7 @@ public sealed class MainMenuPresenter : MonoBehaviour
 
     private void OnEnable()
     {
-        _startButton.onClick.AddListener(StartGame);
+        _startButton.onClick.AddListener(OpenLevelMap);
         _shopButton.onClick.AddListener(OpenShop);
 
         if (_resetProgressButton != null)
@@ -32,7 +32,7 @@ public sealed class MainMenuPresenter : MonoBehaviour
 
     private void OnDisable()
     {
-        _startButton.onClick.RemoveListener(StartGame);
+        _startButton.onClick.RemoveListener(OpenLevelMap);
         _shopButton.onClick.RemoveListener(OpenShop);
 
         if (_resetProgressButton != null)
@@ -42,9 +42,9 @@ public sealed class MainMenuPresenter : MonoBehaviour
             _progression.Changed -= Refresh;
     }
 
-    private void StartGame()
+    private void OpenLevelMap()
     {
-        SceneManager.LoadScene(_gameSceneName);
+        SceneManager.LoadScene(_mapSceneName);
     }
 
     private void OpenShop()
@@ -58,6 +58,7 @@ public sealed class MainMenuPresenter : MonoBehaviour
         if (_progression == null)
             return;
 
+        StoryModeSession.SelectedLevel = StoryModeSession.FirstLevel;
         _progression.ResetToBase();
         Refresh();
     }
@@ -68,6 +69,10 @@ public sealed class MainMenuPresenter : MonoBehaviour
             return;
 
         _levelLabel.text = $"Уровень: {_progression.MetaLevel}";
-        _storyLabel.text = $"Сюжет: {_progression.StoryLineIndex} / {_progression.StoryLineCount}";
+
+        if (_progression.IsStoryFinished)
+            _storyLabel.text = $"Запчасти: {_progression.CollectedParts} / {_progression.TotalLevels} — корабль починен! Бесконечный режим открыт!";
+        else
+            _storyLabel.text = $"Запчасти: {_progression.CollectedParts} / {_progression.TotalLevels}";
     }
 }
