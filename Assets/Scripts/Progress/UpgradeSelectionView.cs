@@ -30,6 +30,8 @@ public class UpgradeSelectionView : MonoBehaviour
     private bool _rerollInProgress;
     private bool _hasHiddenAlternatives;
 
+    public bool IsOpen => _panel != null && _panel.activeSelf;
+
     public event System.Action PauseNeeded;
 
     public event System.Action ResumeNeeded;
@@ -60,16 +62,24 @@ public class UpgradeSelectionView : MonoBehaviour
 
     public void Hide()
     {
+        bool wasOpen = _panel != null && _panel.activeSelf;
         _pendingSelections = 0;
         _rerollUsed = false;
         _rerollInProgress = false;
         _hasHiddenAlternatives = false;
-        _panel.SetActive(false);
+
+        if (_panel != null)
+            _panel.SetActive(false);
+
         UpdateRerollButton();
+
+        if (wasOpen)
+            ResumeNeeded?.Invoke();
     }
 
     private void ShowOptions()
     {
+        bool wasOpen = _panel.activeSelf;
         _rerollUsed = false;
         _rerollInProgress = false;
 
@@ -81,7 +91,9 @@ public class UpgradeSelectionView : MonoBehaviour
         UpdateRerollButton();
 
         _panel.SetActive(true);
-        PauseNeeded?.Invoke();
+
+        if (wasOpen == false)
+            PauseNeeded?.Invoke();
     }
 
     private void ApplyOptionsToUi()

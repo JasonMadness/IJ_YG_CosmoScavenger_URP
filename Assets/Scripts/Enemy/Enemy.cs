@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 public class Enemy : MonoBehaviour
@@ -40,6 +41,8 @@ public class Enemy : MonoBehaviour
     public bool IsElite => _eliteKind != EnemyEliteKind.None;
 
     public EnemyEliteKind EliteKind => _eliteKind;
+
+    public event Action<float> Damaged;
 
     private void Awake()
     {
@@ -186,7 +189,12 @@ public class Enemy : MonoBehaviour
 
     public void TakeDamage(float damage)
     {
+        float before = _health.CurrentHealth;
         _health.TakeDamage(damage);
+        float applied = Mathf.Max(0f, before - _health.CurrentHealth);
+
+        if (applied > 0f)
+            Damaged?.Invoke(applied);
     }
 
     public void PlayHitFeedback(bool critical)

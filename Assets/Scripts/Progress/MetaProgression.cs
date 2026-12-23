@@ -131,7 +131,7 @@ public sealed class MetaProgression : MonoBehaviour
         if (amount <= 0)
             return;
 
-        int totalAmount = ApplyExperienceBonus(amount);
+        int totalAmount = CalculateExperienceGain(amount);
 
         _experience.Add(totalAmount);
 
@@ -139,6 +139,25 @@ public sealed class MetaProgression : MonoBehaviour
         _availableBonuses = totalBonuses > int.MaxValue ? int.MaxValue : (int)totalBonuses;
 
         NotifyChanged();
+    }
+
+    public int CalculateExperienceGain(int amount)
+    {
+        if (amount <= 0)
+            return 0;
+
+        if ((_bonusRunExperience > 0f) == false)
+            return amount;
+
+        double scaled = amount * (1.0 + _bonusRunExperience);
+
+        if (double.IsNaN(scaled))
+            return amount;
+
+        if (scaled >= int.MaxValue)
+            return int.MaxValue;
+
+        return Mathf.Max(1, (int)Math.Floor(scaled + RoundOffset));
     }
 
     public float GetBonus(PermanentBonus bonus)
@@ -233,22 +252,6 @@ public sealed class MetaProgression : MonoBehaviour
             return 0f;
 
         return Mathf.Max(0f, value);
-    }
-
-    private int ApplyExperienceBonus(int amount)
-    {
-        if ((_bonusRunExperience > 0f) == false)
-            return amount;
-
-        double scaled = amount * (1.0 + _bonusRunExperience);
-
-        if (double.IsNaN(scaled))
-            return amount;
-
-        if (scaled >= int.MaxValue)
-            return int.MaxValue;
-
-        return Mathf.Max(1, (int)Math.Floor(scaled + RoundOffset));
     }
 
     private void AddBonusValue(PermanentBonus bonus, float amount)

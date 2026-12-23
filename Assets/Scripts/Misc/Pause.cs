@@ -5,18 +5,39 @@ public class Pause : MonoBehaviour
     private const float PausedTimeScale = 0f;
     private const float NormalTimeScale = 1f;
 
+    private int _pauseRequests;
+
     private void OnEnable()
     {
+        _pauseRequests = 0;
+        ApplyState();
+    }
+
+    private void OnDisable()
+    {
+        _pauseRequests = 0;
         Time.timeScale = NormalTimeScale;
+        GameAudio.SetPaused(false);
     }
 
     public void OnPauseNeeded()
     {
-        Time.timeScale = PausedTimeScale;
+        _pauseRequests++;
+        ApplyState();
     }
 
     public void OnResumeNeeded()
     {
-        Time.timeScale = NormalTimeScale;
+        if (_pauseRequests > 0)
+            _pauseRequests--;
+
+        ApplyState();
+    }
+
+    private void ApplyState()
+    {
+        bool isPaused = _pauseRequests > 0;
+        Time.timeScale = isPaused ? PausedTimeScale : NormalTimeScale;
+        GameAudio.SetPaused(isPaused);
     }
 }

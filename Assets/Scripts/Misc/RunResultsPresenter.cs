@@ -33,6 +33,7 @@ public sealed class RunResultsPresenter : MonoBehaviour
     [Header("Сцены")]
     [SerializeField] private string _gameSceneName = "GameScene";
     [SerializeField] private string _mapSceneName = "LevelMapScene";
+    [SerializeField] private string _menuSceneName = "MenuScene";
 
     [Header("Награда")]
     [SerializeField] private RunRewardSettings _rewardSettings = new();
@@ -47,6 +48,11 @@ public sealed class RunResultsPresenter : MonoBehaviour
     private bool _resultsDelayActive;
     private bool _pendingVictory;
     private bool _pendingNewPart;
+    private bool _rewardApplied;
+
+    public bool IsRunEnded => _runEnded;
+
+    public bool IsRewardApplied => _rewardApplied;
 
     private float PickupDelay => Mathf.Max(MinPickupDelay, _partPickupDelay);
 
@@ -55,6 +61,7 @@ public sealed class RunResultsPresenter : MonoBehaviour
     private void Awake()
     {
         _runEnded = false;
+        _rewardApplied = false;
         _victorySequenceActive = false;
         _resultsDelayActive = false;
 
@@ -101,10 +108,71 @@ public sealed class RunResultsPresenter : MonoBehaviour
             _waves.Ended -= HandleRunEnded;
     }
 
+    public void RetreatToMap()
+    {
+        RetreatToScene(_mapSceneName);
+    }
+
+    public void RetreatToMainMenu()
+    {
+        RetreatToScene(_menuSceneName);
+    }
+
+    public string BuildRetreatRewardText()
+    {
+        if (_runEnded && _rewardApplied)
+            return "Награда за забег уже начислена.";
+
+        bool victory = _runEnded;
+        RunReward reward = CalculateReward(victory);
+        string text = "Убийства: " + reward.Kills + " × " + _rewardSettings.ExperiencePerKill
+                      + " = +" + reward.ExperienceForKills + "\n"
+                      + "Элиты: " + reward.EliteKills + " × " + _rewardSettings.ExperiencePerElite
+                      + " = +" + reward.ExperienceForElites + "\n"
+                      + "Пройдено волн: " + reward.CompletedWaves + " × " + _rewardSettings.ExperiencePerWave
+                      + " = +" + reward.ExperienceForWaves + "\n";
+
+        if (reward.VictoryExperience > 0)
+            text += "Бонус за победу: +" + reward.VictoryExperience + "\n";
+
+        MetaProgression progression = MetaProgression.Instance;
+        int total = progression != null
+            ? progression.CalculateExperienceGain(reward.TotalExperience)
+            : reward.TotalExperience;
+
+        if (total != reward.TotalExperience)
+            text += "С бонусом опыта за забег: +" + total + "\n";
+
+        return text + "Итого: +" + total + " опыта и бонусов";
+    }
+
     private static void LoadScene(string sceneName)
     {
         Time.timeScale = NormalTimeScale;
         SceneManager.LoadScene(sceneName);
+    }
+
+    private void RetreatToScene(string sceneName)
+    {
+        if (_rewardApplied == false)
+        {
+            bool victory = _runEnded;
+            _runEnded = true;
+            _level = ResolveLevel();
+            _victorySequenceActive = false;
+            _resultsDelayActive = false;
+            _partPickup = null;
+
+            if (_upgradeSelection != null)
+                _upgradeSelection.Hide();
+
+            RunReward reward = CalculateReward(victory);
+            MetaProgression progression = MetaProgression.Instance;
+            ApplyReward(progression, victory, reward);
+            _rewardApplied = true;
+        }
+
+        LoadScene(sceneName);
     }
 
     private void HandleRunEnded(bool victory)
@@ -113,9 +181,7 @@ public sealed class RunResultsPresenter : MonoBehaviour
             return;
 
         _runEnded = true;
-        _level = _waves != null
-            ? _waves.CurrentLevel
-            : StoryModeSession.ClampLevel(StoryModeSession.SelectedLevel);
+        _level = ResolveLevel();
 
         if (_upgradeSelection != null)
             _upgradeSelection.Hide();
@@ -129,6 +195,7 @@ public sealed class RunResultsPresenter : MonoBehaviour
         RunReward reward = CalculateReward(false);
         MetaProgression progression = MetaProgression.Instance;
         ApplyReward(progression, false, reward);
+        _rewardApplied = true;
         PauseGame();
         ShowResults(false, reward, progression, false);
     }
@@ -159,7 +226,7 @@ public sealed class RunResultsPresenter : MonoBehaviour
 
     private void TickVictorySequence()
     {
-        _victoryTimer += Time.unscaledDeltaTime;
+        _victoryTimer += Time.deltaTime;
 
         if (_victoryTimer < PickupDelay)
             return;
@@ -190,6 +257,7 @@ public sealed class RunResultsPresenter : MonoBehaviour
         RunReward reward = CalculateReward(true);
         MetaProgression progression = MetaProgression.Instance;
         bool newPart = ApplyReward(progression, true, reward);
+        _rewardApplied = true;
 
         if (_victoryBanner != null && progression != null)
             _victoryBanner.SetPartCollected(progression.CollectedParts, progression.TotalLevels, progression.IsStoryFinished, newPart);
@@ -203,7 +271,7 @@ public sealed class RunResultsPresenter : MonoBehaviour
 
     private void TickResultsDelay()
     {
-        _resultsTimer += Time.unscaledDeltaTime;
+        _resultsTimer += Time.deltaTime;
 
         if (_resultsTimer < ResultsDelay)
             return;
@@ -215,6 +283,13 @@ public sealed class RunResultsPresenter : MonoBehaviour
 
         PauseGame();
         ShowResults(_pendingVictory, _pendingReward, MetaProgression.Instance, _pendingNewPart);
+    }
+
+    private int ResolveLevel()
+    {
+        return _waves != null
+            ? _waves.CurrentLevel
+            : StoryModeSession.ClampLevel(StoryModeSession.SelectedLevel);
     }
 
     private RunReward CalculateReward(bool victory)

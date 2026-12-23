@@ -1,0 +1,505 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+public sealed class PauseMenuView : MonoBehaviour
+{
+    private const float PausedTimeScale = 0f;
+    private const float NormalTimeScale = 1f;
+    private const float Half = 0.5f;
+    private const float MinVolume = 0f;
+    private const float MaxVolume = 1f;
+    private const float PercentMultiplier = 100f;
+    private const float CardWidth = 1080f;
+    private const float CardHeight = 920f;
+    private const float TitleWidth = 960f;
+    private const float TitleHeight = 64f;
+    private const float TitleTop = 18f;
+    private const float LevelTop = 82f;
+    private const float LevelHeight = 38f;
+    private const float StatsTop = 122f;
+    private const float StatsWidth = 960f;
+    private const float StatsHeight = 210f;
+    private const float RewardTitleTop = 338f;
+    private const float RewardTitleWidth = 960f;
+    private const float RewardTitleHeight = 36f;
+    private const float RewardTop = 376f;
+    private const float RewardWidth = 960f;
+    private const float RewardHeight = 220f;
+    private const float WarningTop = 602f;
+    private const float WarningWidth = 980f;
+    private const float WarningHeight = 42f;
+    private const float VolumeLabelTop = 646f;
+    private const float VolumeLabelWidth = 600f;
+    private const float VolumeLabelHeight = 34f;
+    private const float VolumeSliderTop = 684f;
+    private const float VolumeSliderWidth = 620f;
+    private const float VolumeSliderHeight = 30f;
+    private const float VolumeHandleWidth = 44f;
+    private const float ButtonTop = 748f;
+    private const float ButtonWidth = 320f;
+    private const float ButtonHeight = 78f;
+    private const float ButtonSpacing = 24f;
+    private const float ButtonStep = ButtonWidth + ButtonSpacing;
+    private const float RewardLineSpacing = 1.12f;
+    private const int TitleFontSize = 54;
+    private const int LevelFontSize = 28;
+    private const int StatsFontSize = 26;
+    private const int RewardTitleFontSize = 28;
+    private const int RewardFontSize = 25;
+    private const int WarningFontSize = 20;
+    private const int VolumeFontSize = 24;
+    private const int ButtonFontSize = 28;
+    private const int SecondsPerMinute = 60;
+
+    private const string ContinueLabel = "Продолжить";
+    private const string RetreatLabel = "Отступить";
+    private const string ConfirmRetreatLabel = "Вы уверены?";
+    private const string MenuLabel = "В главное меню";
+    private const string TimeFormat = "00";
+
+    private static readonly Color OverlayColor = new Color(0.01f, 0.015f, 0.03f, 0.78f);
+    private static readonly Color CardColor = new Color(0.055f, 0.075f, 0.12f, 0.99f);
+    private static readonly Color TitleColor = new Color(1f, 1f, 1f, 1f);
+    private static readonly Color LevelColor = new Color(1f, 0.82f, 0.38f, 1f);
+    private static readonly Color StatsColor = new Color(0.82f, 0.88f, 0.96f, 1f);
+    private static readonly Color RewardTitleColor = new Color(1f, 0.82f, 0.38f, 1f);
+    private static readonly Color RewardColor = new Color(0.9f, 0.94f, 1f, 1f);
+    private static readonly Color WarningColor = new Color(0.72f, 0.55f, 0.5f, 1f);
+    private static readonly Color VolumeColor = new Color(0.82f, 0.88f, 0.96f, 1f);
+    private static readonly Color SliderBackgroundColor = new Color(0.13f, 0.16f, 0.22f, 1f);
+    private static readonly Color SliderFillColor = new Color(0.2f, 0.6f, 0.52f, 1f);
+    private static readonly Color SliderHandleColor = new Color(0.95f, 0.97f, 1f, 1f);
+    private static readonly Color ContinueColor = new Color(0.14f, 0.42f, 0.36f, 1f);
+    private static readonly Color RetreatColor = new Color(0.56f, 0.25f, 0.16f, 1f);
+    private static readonly Color ConfirmRetreatColor = new Color(0.7f, 0.2f, 0.12f, 1f);
+    private static readonly Color MenuColor = new Color(0.18f, 0.27f, 0.46f, 1f);
+    private static readonly Color ButtonTextColor = new Color(1f, 1f, 1f, 1f);
+
+    [SerializeField] private Pause _pause;
+    [SerializeField] private Waves _waves;
+    [SerializeField] private RunResultsPresenter _runResults;
+    [SerializeField] private Font _font;
+
+    private GameObject _panel;
+    private Text _levelLabel;
+    private Text _statsLabel;
+    private Text _rewardTitleLabel;
+    private Text _rewardLabel;
+    private Text _warningLabel;
+    private Text _volumeLabel;
+    private Slider _volumeSlider;
+    private Button _continueButton;
+    private Button _retreatButton;
+    private Text _retreatLabel;
+    private Button _menuButton;
+    private bool _isOpen;
+    private bool _retreatConfirmed;
+
+    private void Awake()
+    {
+        BuildLayout();
+        _continueButton.onClick.AddListener(Resume);
+        _retreatButton.onClick.AddListener(HandleRetreatClicked);
+        _menuButton.onClick.AddListener(HandleMainMenuClicked);
+    }
+
+    private void Update()
+    {
+        Keyboard keyboard = Keyboard.current;
+
+        if (keyboard == null || keyboard.escapeKey.wasPressedThisFrame == false)
+            return;
+
+        if (_isOpen)
+        {
+            Resume();
+            return;
+        }
+
+        if (CanOpen())
+            Open();
+    }
+
+    private static string FormatRunTime(float seconds)
+    {
+        int totalSeconds = Mathf.Max(0, Mathf.FloorToInt(seconds));
+        int minutes = totalSeconds / SecondsPerMinute;
+        int remainingSeconds = totalSeconds % SecondsPerMinute;
+        return minutes.ToString(TimeFormat) + ":" + remainingSeconds.ToString(TimeFormat);
+    }
+
+    private static Image CreateImage(Transform parent, string objectName, Color color)
+    {
+        RectTransform rect = CreateRect(parent, objectName);
+        Image image = rect.gameObject.AddComponent<Image>();
+        image.color = color;
+        return image;
+    }
+
+    private static RectTransform CreateRect(Transform parent, string objectName)
+    {
+        GameObject go = new GameObject(objectName, typeof(RectTransform));
+        RectTransform rect = (RectTransform)go.transform;
+        rect.SetParent(parent, false);
+        rect.localScale = Vector3.one;
+        return rect;
+    }
+
+    private static void Stretch(RectTransform rect)
+    {
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = Vector2.zero;
+        rect.offsetMax = Vector2.zero;
+    }
+
+    private static void PlaceTop(RectTransform rect, float top, float width, float height, float xOffset = 0f)
+    {
+        rect.anchorMin = new Vector2(Half, 1f);
+        rect.anchorMax = new Vector2(Half, 1f);
+        rect.pivot = new Vector2(Half, 1f);
+        rect.anchoredPosition = new Vector2(xOffset, -top);
+        rect.sizeDelta = new Vector2(width, height);
+    }
+
+    private void BuildLayout()
+    {
+        RectTransform root = (RectTransform)transform;
+
+        Image overlay = CreateImage(root, "PausePanel", OverlayColor);
+        Stretch(overlay.rectTransform);
+        _panel = overlay.gameObject;
+
+        Image card = CreateImage(overlay.transform, "Card", CardColor);
+        RectTransform cardRect = card.rectTransform;
+        cardRect.anchorMin = new Vector2(Half, Half);
+        cardRect.anchorMax = new Vector2(Half, Half);
+        cardRect.pivot = new Vector2(Half, Half);
+        cardRect.anchoredPosition = Vector2.zero;
+        cardRect.sizeDelta = new Vector2(CardWidth, CardHeight);
+
+        Text title = CreateText(cardRect, "Title", "Пауза", TitleFontSize, FontStyle.Bold, TextAnchor.MiddleCenter, TitleColor);
+        PlaceTop(title.rectTransform, TitleTop, TitleWidth, TitleHeight);
+
+        _levelLabel = CreateText(cardRect, "LevelLabel", string.Empty, LevelFontSize, FontStyle.Bold, TextAnchor.MiddleCenter, LevelColor);
+        PlaceTop(_levelLabel.rectTransform, LevelTop, StatsWidth, LevelHeight);
+
+        _statsLabel = CreateText(cardRect, "StatsLabel", string.Empty, StatsFontSize, FontStyle.Normal, TextAnchor.MiddleCenter, StatsColor);
+        PlaceTop(_statsLabel.rectTransform, StatsTop, StatsWidth, StatsHeight);
+
+        _rewardTitleLabel = CreateText(cardRect, "RewardTitle", string.Empty, RewardTitleFontSize, FontStyle.Bold, TextAnchor.MiddleCenter, RewardTitleColor);
+        PlaceTop(_rewardTitleLabel.rectTransform, RewardTitleTop, RewardTitleWidth, RewardTitleHeight);
+
+        _rewardLabel = CreateText(cardRect, "RewardLabel", string.Empty, RewardFontSize, FontStyle.Normal, TextAnchor.UpperCenter, RewardColor);
+        _rewardLabel.lineSpacing = RewardLineSpacing;
+        PlaceTop(_rewardLabel.rectTransform, RewardTop, RewardWidth, RewardHeight);
+
+        _warningLabel = CreateText(cardRect, "WarningLabel", string.Empty, WarningFontSize, FontStyle.Normal, TextAnchor.MiddleCenter, WarningColor);
+        PlaceTop(_warningLabel.rectTransform, WarningTop, WarningWidth, WarningHeight);
+
+        _volumeLabel = CreateText(cardRect, "VolumeLabel", string.Empty, VolumeFontSize, FontStyle.Normal, TextAnchor.MiddleCenter, VolumeColor);
+        PlaceTop(_volumeLabel.rectTransform, VolumeLabelTop, VolumeLabelWidth, VolumeLabelHeight);
+
+        _volumeSlider = CreateSlider(cardRect, "VolumeSlider");
+        PlaceTop((RectTransform)_volumeSlider.transform, VolumeSliderTop, VolumeSliderWidth, VolumeSliderHeight);
+
+        _continueButton = CreateButton(cardRect, "ContinueButton", ContinueColor, ContinueLabel, ButtonFontSize, out _);
+        PlaceTop((RectTransform)_continueButton.transform, ButtonTop, ButtonWidth, ButtonHeight, -ButtonStep);
+
+        _retreatButton = CreateButton(cardRect, "RetreatButton", RetreatColor, RetreatLabel, ButtonFontSize, out _retreatLabel);
+        PlaceTop((RectTransform)_retreatButton.transform, ButtonTop, ButtonWidth, ButtonHeight);
+
+        _menuButton = CreateButton(cardRect, "MainMenuButton", MenuColor, MenuLabel, ButtonFontSize, out _);
+        PlaceTop((RectTransform)_menuButton.transform, ButtonTop, ButtonWidth, ButtonHeight, ButtonStep);
+
+        _panel.SetActive(false);
+    }
+
+    private Button CreateButton(Transform parent, string objectName, Color color, string label, int fontSize, out Text labelText)
+    {
+        Image image = CreateImage(parent, objectName, color);
+        Button button = image.gameObject.AddComponent<Button>();
+        button.targetGraphic = image;
+
+        labelText = CreateText(image.rectTransform, "Label", label, fontSize, FontStyle.Bold, TextAnchor.MiddleCenter, ButtonTextColor);
+        Stretch(labelText.rectTransform);
+        return button;
+    }
+
+    private Slider CreateSlider(Transform parent, string objectName)
+    {
+        RectTransform root = CreateRect(parent, objectName);
+        Slider slider = root.gameObject.AddComponent<Slider>();
+
+        Image background = CreateImage(root, "Background", SliderBackgroundColor);
+        Stretch(background.rectTransform);
+
+        RectTransform fillArea = CreateRect(root, "Fill Area");
+        Stretch(fillArea);
+
+        Image fill = CreateImage(fillArea, "Fill", SliderFillColor);
+        RectTransform fillRect = fill.rectTransform;
+        fillRect.anchorMin = Vector2.zero;
+        fillRect.anchorMax = Vector2.one;
+        fillRect.offsetMin = Vector2.zero;
+        fillRect.offsetMax = Vector2.zero;
+
+        RectTransform handleArea = CreateRect(root, "Handle Slide Area");
+        handleArea.anchorMin = Vector2.zero;
+        handleArea.anchorMax = Vector2.one;
+        handleArea.offsetMin = new Vector2(VolumeHandleWidth * Half, 0f);
+        handleArea.offsetMax = new Vector2(-VolumeHandleWidth * Half, 0f);
+
+        Image handle = CreateImage(handleArea, "Handle", SliderHandleColor);
+        RectTransform handleRect = handle.rectTransform;
+        handleRect.sizeDelta = new Vector2(VolumeHandleWidth, 0f);
+
+        slider.fillRect = fillRect;
+        slider.handleRect = handleRect;
+        slider.targetGraphic = handle;
+        slider.direction = Slider.Direction.LeftToRight;
+        slider.minValue = MinVolume;
+        slider.maxValue = MaxVolume;
+        slider.wholeNumbers = false;
+        slider.onValueChanged.AddListener(HandleVolumeChanged);
+        return slider;
+    }
+
+    private Text CreateText(
+        Transform parent,
+        string objectName,
+        string content,
+        int fontSize,
+        FontStyle fontStyle,
+        TextAnchor alignment,
+        Color color)
+    {
+        RectTransform rect = CreateRect(parent, objectName);
+        Text text = rect.gameObject.AddComponent<Text>();
+        text.font = ResolveFont();
+        text.fontSize = fontSize;
+        text.fontStyle = fontStyle;
+        text.alignment = alignment;
+        text.color = color;
+        text.text = content;
+        text.raycastTarget = false;
+        text.horizontalOverflow = HorizontalWrapMode.Wrap;
+        text.verticalOverflow = VerticalWrapMode.Overflow;
+        return text;
+    }
+
+    private Font ResolveFont()
+    {
+        if (_font != null)
+            return _font;
+
+        return Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+    }
+
+    private bool CanOpen()
+    {
+        return _panel != null && _isOpen == false;
+    }
+
+    private void Open()
+    {
+        if (CanOpen() == false)
+            return;
+
+        ResetRetreatConfirmation();
+        RefreshTexts();
+        SyncVolumeUi();
+        _isOpen = true;
+        _panel.SetActive(true);
+        _panel.transform.SetAsLastSibling();
+
+        if (_pause != null)
+            _pause.OnPauseNeeded();
+        else
+        {
+            Time.timeScale = PausedTimeScale;
+            GameAudio.SetPaused(true);
+        }
+    }
+
+    private void Resume()
+    {
+        if (_isOpen == false)
+            return;
+
+        _isOpen = false;
+        _panel.SetActive(false);
+        ResetRetreatConfirmation();
+
+        if (_pause != null)
+            _pause.OnResumeNeeded();
+        else
+        {
+            Time.timeScale = NormalTimeScale;
+            GameAudio.SetPaused(false);
+        }
+    }
+
+    private void HandleRetreatClicked()
+    {
+        if (_isOpen == false)
+            return;
+
+        if (_retreatConfirmed == false)
+        {
+            ConfirmRetreat();
+            return;
+        }
+
+        if (_runResults == null)
+        {
+            Debug.LogError($"[{nameof(PauseMenuView)}] {nameof(_runResults)} не назначен в Inspector.", this);
+            Resume();
+            return;
+        }
+
+        CloseForSceneChange();
+        _runResults.RetreatToMap();
+    }
+
+    private void HandleMainMenuClicked()
+    {
+        if (_isOpen == false)
+            return;
+
+        if (_runResults == null)
+        {
+            Debug.LogError($"[{nameof(PauseMenuView)}] {nameof(_runResults)} не назначен в Inspector.", this);
+            Resume();
+            return;
+        }
+
+        CloseForSceneChange();
+        _runResults.RetreatToMainMenu();
+    }
+
+    private void CloseForSceneChange()
+    {
+        _isOpen = false;
+        _panel.SetActive(false);
+        ResetRetreatConfirmation();
+
+        if (_pause != null)
+            _pause.OnResumeNeeded();
+        else
+        {
+            Time.timeScale = NormalTimeScale;
+            GameAudio.SetPaused(false);
+        }
+    }
+
+    private void ConfirmRetreat()
+    {
+        _retreatConfirmed = true;
+
+        if (_retreatLabel != null)
+            _retreatLabel.text = ConfirmRetreatLabel;
+
+        SetRetreatButtonColor(ConfirmRetreatColor);
+    }
+
+    private void ResetRetreatConfirmation()
+    {
+        _retreatConfirmed = false;
+
+        if (_retreatLabel != null)
+            _retreatLabel.text = RetreatLabel;
+
+        SetRetreatButtonColor(RetreatColor);
+    }
+
+    private void SetRetreatButtonColor(Color color)
+    {
+        if (_retreatButton != null && _retreatButton.targetGraphic != null)
+            _retreatButton.targetGraphic.color = color;
+    }
+
+    private void RefreshTexts()
+    {
+        if (_waves != null)
+        {
+            if (_levelLabel != null)
+                _levelLabel.text = BuildLevelText();
+
+            if (_statsLabel != null)
+            {
+                _statsLabel.text = "Время: " + FormatRunTime(_waves.RunTime) + "\n"
+                                   + "Убийства: " + _waves.Kills + "\n"
+                                   + "Элиты: " + _waves.EliteKills + "\n"
+                                   + "Пройдено волн: " + _waves.CompletedWaves + "\n"
+                                   + "Нанесено урона: " + Mathf.RoundToInt(_waves.DamageDealt) + "\n"
+                                   + "Получено урона: " + Mathf.RoundToInt(_waves.DamageTaken);
+            }
+        }
+
+        bool runEnded = _runResults != null && _runResults.IsRunEnded;
+        bool rewardApplied = _runResults != null && _runResults.IsRewardApplied;
+
+        if (_rewardTitleLabel != null)
+        {
+            if (rewardApplied)
+                _rewardTitleLabel.text = "Забег завершён:";
+            else if (runEnded)
+                _rewardTitleLabel.text = "Победа уже одержана:";
+            else
+                _rewardTitleLabel.text = "Награда при выходе из забега:";
+        }
+
+        if (_warningLabel != null)
+        {
+            if (rewardApplied)
+                _warningLabel.text = "Возврат на карту или в главное меню не изменит прогресс.";
+            else if (runEnded)
+                _warningLabel.text = "Награда за победу сохранится при выходе из забега.";
+            else
+                _warningLabel.text = "Забег завершится. Бонус за победу и запчасть не начисляются.";
+        }
+
+        if (_rewardLabel != null)
+            _rewardLabel.text = _runResults != null ? _runResults.BuildRetreatRewardText() : "Награда недоступна";
+    }
+
+    private string BuildLevelText()
+    {
+        if (_waves.IsGameOver)
+        {
+            return _waves.IsVictory
+                ? "Уровень " + _waves.CurrentLevel + " · Победа"
+                : "Уровень " + _waves.CurrentLevel + " · Поражение";
+        }
+
+        if (_waves.Phase == WavePhase.Boss)
+            return "Уровень " + _waves.CurrentLevel + " · Босс";
+
+        return "Уровень " + _waves.CurrentLevel + " · Волна " + _waves.CurrentWave;
+    }
+
+    private void SyncVolumeUi()
+    {
+        if (_volumeSlider != null)
+            _volumeSlider.SetValueWithoutNotify(GameAudio.MasterVolume);
+
+        RefreshVolumeLabel();
+    }
+
+    private void HandleVolumeChanged(float value)
+    {
+        GameAudio.SetMasterVolume(value);
+        RefreshVolumeLabel();
+    }
+
+    private void RefreshVolumeLabel()
+    {
+        if (_volumeLabel == null)
+            return;
+
+        int percent = Mathf.RoundToInt(GameAudio.MasterVolume * PercentMultiplier);
+        _volumeLabel.text = "Громкость: " + percent + "%";
+    }
+}

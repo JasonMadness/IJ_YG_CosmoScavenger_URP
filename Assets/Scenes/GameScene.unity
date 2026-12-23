@@ -12589,6 +12589,7 @@ GameObject:
   - component: {fileID: 1415754888}
   - component: {fileID: 1415754887}
   - component: {fileID: 1415754886}
+  - component: {fileID: 1415754900}
   m_Layer: 0
   m_Name: Canvas
   m_TagString: Untagged
@@ -17385,6 +17386,7 @@ MonoBehaviour:
   _mapButton: {fileID: 770000065}
   _gameSceneName: GameScene
   _mapSceneName: LevelMapScene
+  _menuSceneName: MenuScene
   _rewardSettings:
     _experiencePerKill: 2
     _experiencePerElite: 6
@@ -19285,6 +19287,22 @@ MonoBehaviour:
     m_VerticalOverflow: 0
     m_LineSpacing: 1
   m_Text: "\u0420\u0435\u0440\u043E\u043B\u043B \u0437\u0430 \u0440\u0435\u043A\u043B\u0430\u043C\u0443"
+--- !u!114 &1415754900
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1415754884}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b7e4d2a9c6f14e8f9a3d5c7b1e2f4a68, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _pause: {fileID: 1910110004}
+  _waves: {fileID: 121636120}
+  _runResults: {fileID: 1910110005}
+  _font: {fileID: 12800000, guid: 7a958c994cbd48ef8e34d36b5299fe9b, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

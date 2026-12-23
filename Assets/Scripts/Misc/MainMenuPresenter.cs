@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -28,6 +29,12 @@ public sealed class MainMenuPresenter : MonoBehaviour
             _progression.Changed += Refresh;
 
         Refresh();
+    }
+
+    private void Update()
+    {
+        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            GameAudio.ToggleUserMute();
     }
 
     private void OnDisable()

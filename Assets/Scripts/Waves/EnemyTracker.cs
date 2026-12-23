@@ -6,12 +6,15 @@ public sealed class EnemyTracker
 {
     private readonly List<Enemy> _living = new();
     private readonly Dictionary<Enemy, Action> _handlers = new();
+    private readonly Dictionary<Enemy, Action<float>> _damageHandlers = new();
 
     public IReadOnlyList<Enemy> Living => _living;
 
     public int ActiveCount => _living.Count;
 
     public event Action<Enemy> EnemyDied;
+
+    public event Action<float> EnemyDamaged;
 
     public event Action AllCleared;
 
@@ -34,10 +37,17 @@ public sealed class EnemyTracker
         if (_handlers.TryGetValue(enemy, out Action oldHandler))
             health.Died -= oldHandler;
 
+        if (_damageHandlers.TryGetValue(enemy, out Action<float> oldDamageHandler))
+            enemy.Damaged -= oldDamageHandler;
+
         Action handler = () => HandleDied(enemy, health);
         health.Died += handler;
-
         _handlers[enemy] = handler;
+
+        Action<float> damageHandler = HandleDamaged;
+        enemy.Damaged += damageHandler;
+        _damageHandlers[enemy] = damageHandler;
+
         _living.Add(enemy);
 
         return true;
@@ -61,8 +71,20 @@ public sealed class EnemyTracker
                 health.Died -= pair.Value;
         }
 
+        foreach (KeyValuePair<Enemy, Action<float>> pair in _damageHandlers)
+        {
+            if (pair.Key != null)
+                pair.Key.Damaged -= pair.Value;
+        }
+
         _handlers.Clear();
+        _damageHandlers.Clear();
         _living.Clear();
+    }
+
+    private void HandleDamaged(float damage)
+    {
+        EnemyDamaged?.Invoke(damage);
     }
 
     private void HandleDied(Enemy enemy, Health health)

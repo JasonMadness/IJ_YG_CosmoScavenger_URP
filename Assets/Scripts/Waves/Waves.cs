@@ -48,6 +48,8 @@ public class Waves : MonoBehaviour
     private int _level = StoryModeSession.FirstLevel;
     private float _lastSpawnTime;
     private float _pauseStartedAt;
+    private float _runStartedAt;
+    private float _runFinishedAt;
     private EnemyWaveScale _currentScale;
     private Enemy _boss;
 
@@ -56,6 +58,8 @@ public class Waves : MonoBehaviour
     public int CurrentWave => _currentWave;
 
     public WavePhase Phase => _phase;
+
+    public float RunTime => Mathf.Max(0f, (_session.IsFinished ? _runFinishedAt : Time.time) - _runStartedAt);
 
     public Vector3 BossDeathPosition { get; private set; }
 
@@ -82,6 +86,10 @@ public class Waves : MonoBehaviour
 
     public int CompletedWaves => _stats.CompletedWaves;
 
+    public float DamageDealt => _stats.DamageDealt;
+
+    public float DamageTaken => _stats.DamageTaken;
+
     public event Action<bool> Ended;
 
     private void Awake()
@@ -100,6 +108,7 @@ public class Waves : MonoBehaviour
 
         _tracker.EnemyDied += _guard.Forget;
         _tracker.EnemyDied += HandleEnemyDied;
+        _tracker.EnemyDamaged += HandleEnemyDamaged;
         _tracker.AllCleared += HandleAllEnemiesCleared;
         _session.Ended += HandleGameEnded;
     }
@@ -107,6 +116,12 @@ public class Waves : MonoBehaviour
     private void OnEnable()
     {
         _session.BindPlayer(_playerHealth);
+
+        if (_playerHealth != null)
+        {
+            _playerHealth.Damaged -= HandlePlayerDamaged;
+            _playerHealth.Damaged += HandlePlayerDamaged;
+        }
     }
 
     private void Start()
@@ -116,6 +131,7 @@ public class Waves : MonoBehaviour
         PrepareWave(_currentWave);
         _phase = WavePhase.Spawning;
         _lastSpawnTime = Time.time - _waveBalance.SpawnInterval;
+        _runStartedAt = Time.time;
     }
 
     private void Update()
@@ -142,10 +158,16 @@ public class Waves : MonoBehaviour
     private void OnDisable()
     {
         _session.UnbindPlayer();
+
+        if (_playerHealth != null)
+            _playerHealth.Damaged -= HandlePlayerDamaged;
     }
 
     private void OnDestroy()
     {
+        if (_playerHealth != null)
+            _playerHealth.Damaged -= HandlePlayerDamaged;
+
         _session.UnbindPlayer();
         _session.Ended -= HandleGameEnded;
 
@@ -153,6 +175,7 @@ public class Waves : MonoBehaviour
         {
             _tracker.EnemyDied -= _guard.Forget;
             _tracker.EnemyDied -= HandleEnemyDied;
+            _tracker.EnemyDamaged -= HandleEnemyDamaged;
             _tracker.AllCleared -= HandleAllEnemiesCleared;
             _tracker.Clear();
         }
@@ -327,6 +350,16 @@ public class Waves : MonoBehaviour
         _session.Win();
     }
 
+    private void HandleEnemyDamaged(float damage)
+    {
+        _stats.RegisterDamageDealt(damage);
+    }
+
+    private void HandlePlayerDamaged(float damage)
+    {
+        _stats.RegisterDamageTaken(damage);
+    }
+
     private void HandleEnemyDied(Enemy enemy)
     {
         _stats.RegisterKill();
@@ -376,6 +409,7 @@ public class Waves : MonoBehaviour
 
     private void HandleGameEnded(bool victory)
     {
+        _runFinishedAt = Time.time;
         _phase = victory ? WavePhase.Victory : WavePhase.GameOver;
         Ended?.Invoke(victory);
     }
