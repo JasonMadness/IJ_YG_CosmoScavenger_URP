@@ -10,6 +10,7 @@ public sealed class GameAudio : MonoBehaviour
     private const float MinVolume = 0f;
     private const float MaxVolume = 1f;
     private const int VolumeSteps = 10;
+    private const float DuckedMusicMultiplier = 0.75f;
     private const float MutedListenerVolume = 0f;
     private const float UnmutedListenerVolume = 1f;
     private const int MutedValue = 1;
@@ -19,11 +20,14 @@ public sealed class GameAudio : MonoBehaviour
     private static float _musicVolume = DefaultVolume;
     private static float _sfxVolume = DefaultVolume;
     private static bool _isUserMuted;
+    private static bool _isMusicDucked;
     private static bool _isPaused;
     private static bool _isFocusLost;
     private static bool _isApplicationPaused;
 
     public static float MusicVolume => _musicVolume;
+
+    public static float MusicPlaybackVolume => _musicVolume * (_isMusicDucked ? DuckedMusicMultiplier : 1f);
 
     public static float SfxVolume => _sfxVolume;
 
@@ -46,6 +50,7 @@ public sealed class GameAudio : MonoBehaviour
         _musicVolume = SnapVolume(savedMusic);
         _sfxVolume = SnapVolume(PlayerPrefs.GetFloat(SfxVolumeKey, DefaultVolume));
         _isUserMuted = PlayerPrefs.GetInt(MuteKey, UnmutedValue) == MutedValue;
+        _isMusicDucked = false;
         _isPaused = false;
         _isFocusLost = false;
         _isApplicationPaused = false;
@@ -120,6 +125,14 @@ public sealed class GameAudio : MonoBehaviour
 
         _isPaused = paused;
         ApplyVolume();
+    }
+
+    public static void SetMusicDucked(bool ducked)
+    {
+        if (_isMusicDucked == ducked)
+            return;
+
+        _isMusicDucked = ducked;
     }
 
     private static float SnapVolume(float volume)

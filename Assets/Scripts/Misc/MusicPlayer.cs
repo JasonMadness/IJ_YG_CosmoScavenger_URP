@@ -37,7 +37,7 @@ public sealed class MusicPlayer : MonoBehaviour
         _source.playOnAwake = false;
         _source.loop = true;
         _source.spatialBlend = 0f;
-        _source.volume = GameAudio.MusicVolume;
+        _source.volume = GameAudio.MusicPlaybackVolume;
 
         LoadClips();
         SceneManager.sceneLoaded += HandleSceneLoaded;
@@ -62,7 +62,7 @@ public sealed class MusicPlayer : MonoBehaviour
         if (_source == null)
             return;
 
-        float volume = GameAudio.MusicVolume;
+        float volume = GameAudio.MusicPlaybackVolume;
 
         if (Mathf.Approximately(_source.volume, volume) == false)
             _source.volume = volume;
@@ -126,7 +126,7 @@ public sealed class MusicPlayer : MonoBehaviour
         _source.Stop();
         _source.clip = clips[index];
         _source.loop = true;
-        _source.volume = GameAudio.MusicVolume;
+        _source.volume = GameAudio.MusicPlaybackVolume;
         _source.Play();
     }
 

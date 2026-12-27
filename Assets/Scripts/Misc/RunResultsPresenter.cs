@@ -106,6 +106,8 @@ public sealed class RunResultsPresenter : MonoBehaviour
 
         if (_waves != null)
             _waves.Ended -= HandleRunEnded;
+
+        GameAudio.SetMusicDucked(false);
     }
 
     public void RetreatToMap()
@@ -319,9 +321,11 @@ public sealed class RunResultsPresenter : MonoBehaviour
     private void PauseGame()
     {
         if (_pause != null)
-            _pause.OnPauseNeeded();
+            _pause.OnSilentPauseNeeded();
         else
             Time.timeScale = PausedTimeScale;
+
+        GameAudio.SetMusicDucked(true);
     }
 
     private void ShowResults(bool victory, RunReward reward, MetaProgression progression, bool newPart)
