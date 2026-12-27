@@ -12,8 +12,8 @@ public class Bootstrapper : MonoBehaviour
         if (HasRequiredReferences() == false)
             return;
 
-        _upgradeSelectionView.PauseNeeded += _pause.OnPauseNeeded;
-        _upgradeSelectionView.ResumeNeeded += _pause.OnResumeNeeded;
+        _upgradeSelectionView.PauseNeeded += _pause.OnSilentPauseNeeded;
+        _upgradeSelectionView.ResumeNeeded += _pause.OnSilentResumeNeeded;
         _experience.LevelIncreased += _upgradeSelectionView.OnLevelIncreased;
         _experience.Changed += _experienceView.OnExperienceChanged;
     }
@@ -23,8 +23,8 @@ public class Bootstrapper : MonoBehaviour
         if (_pause == null || _experience == null || _upgradeSelectionView == null || _experienceView == null)
             return;
 
-        _upgradeSelectionView.PauseNeeded -= _pause.OnPauseNeeded;
-        _upgradeSelectionView.ResumeNeeded -= _pause.OnResumeNeeded;
+        _upgradeSelectionView.PauseNeeded -= _pause.OnSilentPauseNeeded;
+        _upgradeSelectionView.ResumeNeeded -= _pause.OnSilentResumeNeeded;
         _experience.LevelIncreased -= _upgradeSelectionView.OnLevelIncreased;
         _experience.Changed -= _experienceView.OnExperienceChanged;
     }

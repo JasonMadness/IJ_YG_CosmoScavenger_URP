@@ -97,12 +97,20 @@ public sealed class GameAudio : MonoBehaviour
         PlayerPrefs.SetFloat(SfxVolumeKey, _sfxVolume);
     }
 
-    public static void ToggleUserMute()
+    public static void SetUserMuted(bool muted)
     {
-        _isUserMuted = _isUserMuted == false;
+        if (_isUserMuted == muted)
+            return;
+
+        _isUserMuted = muted;
         PlayerPrefs.SetInt(MuteKey, _isUserMuted ? MutedValue : UnmutedValue);
         PlayerPrefs.Save();
         ApplyVolume();
+    }
+
+    public static void ToggleUserMute()
+    {
+        SetUserMuted(_isUserMuted == false);
     }
 
     public static void SetPaused(bool paused)

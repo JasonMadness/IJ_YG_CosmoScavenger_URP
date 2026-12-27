@@ -24,6 +24,10 @@ public sealed class LevelMapView : MonoBehaviour
     private const float PartsTopOffset = -112f;
     private const float HeaderLeftOffset = 60f;
     private const float FooterBottomOffset = 34f;
+    private const float MuteIndicatorTopOffset = -116f;
+    private const float MuteIndicatorWidth = 440f;
+    private const float MuteIndicatorHeight = 60f;
+    private const int MuteIndicatorFontSize = 24;
     private const float HeaderWidth = 1200f;
     private const float TitleHeight = 70f;
     private const float PartsHeight = 54f;
@@ -40,6 +44,7 @@ public sealed class LevelMapView : MonoBehaviour
     private static readonly Color PartsColor = new Color(1f, 0.82f, 0.38f, 1f);
     private static readonly Color FooterColor = new Color(0.7f, 0.78f, 0.9f, 1f);
     private static readonly Color BackButtonColor = new Color(0.16f, 0.24f, 0.42f, 1f);
+    private static readonly Color MuteIndicatorColor = new Color(0.62f, 0.28f, 0.18f, 1f);
 
     [SerializeField] private Font _font;
     [SerializeField] private string _gameSceneName = "GameScene";
@@ -177,6 +182,8 @@ public sealed class LevelMapView : MonoBehaviour
         Text backLabel = CreateText(backRect, "Label", "Назад", BackButtonFontSize, FontStyle.Bold, TextAnchor.MiddleCenter, WhiteColor);
         Stretch(backLabel.rectTransform);
 
+        BuildMuteIndicator(root);
+
         _footerLabel = CreateText(root, "FooterLabel", string.Empty, FooterFontSize, FontStyle.Normal, TextAnchor.MiddleCenter, FooterColor);
         RectTransform footerRect = _footerLabel.rectTransform;
         footerRect.anchorMin = new Vector2(Half, 0f);
@@ -184,6 +191,23 @@ public sealed class LevelMapView : MonoBehaviour
         footerRect.pivot = new Vector2(Half, 0f);
         footerRect.anchoredPosition = new Vector2(0f, FooterBottomOffset);
         footerRect.sizeDelta = new Vector2(FooterWidth, FooterHeight);
+    }
+
+    private void BuildMuteIndicator(RectTransform root)
+    {
+        Button muteIndicator = CreateButton(root, "MuteIndicator", MuteIndicatorColor);
+        RectTransform rect = muteIndicator.GetComponent<RectTransform>();
+        rect.anchorMin = new Vector2(1f, 1f);
+        rect.anchorMax = new Vector2(1f, 1f);
+        rect.pivot = new Vector2(1f, 1f);
+        rect.anchoredPosition = new Vector2(-HeaderLeftOffset, MuteIndicatorTopOffset);
+        rect.sizeDelta = new Vector2(MuteIndicatorWidth, MuteIndicatorHeight);
+
+        Text label = CreateText(rect, "Label", "Звук выключен — нажмите, чтобы включить", MuteIndicatorFontSize, FontStyle.Bold, TextAnchor.MiddleCenter, WhiteColor);
+        Stretch(label.rectTransform);
+
+        MuteIndicatorView indicatorView = gameObject.AddComponent<MuteIndicatorView>();
+        indicatorView.Bind(muteIndicator);
     }
 
     private void BuildLevelGrid(RectTransform root)
