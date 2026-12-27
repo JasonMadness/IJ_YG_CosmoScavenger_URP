@@ -58,6 +58,8 @@ public class Waves : MonoBehaviour
     private EnemyWaveScale _currentScale;
     private Enemy _boss;
     private BossHealthBarView _bossHealthBar;
+    private BossWarningView _bossWarning;
+    private float _bossWarningStartedAt;
 
     public int CurrentLevel => _level;
 
@@ -77,6 +79,17 @@ public class Waves : MonoBehaviour
                 return 0f;
 
             return Mathf.Max(0f, _waveBalance.PauseBetweenWaves - (Time.time - _pauseStartedAt));
+        }
+    }
+
+    public float BossWarningSecondsRemaining
+    {
+        get
+        {
+            if (_phase != WavePhase.BossIncoming)
+                return 0f;
+
+            return Mathf.Max(0f, _waveBalance.BossWarningDuration - (Time.time - _bossWarningStartedAt));
         }
     }
 
@@ -118,6 +131,7 @@ public class Waves : MonoBehaviour
         _tracker.AllCleared += HandleAllEnemiesCleared;
         _session.Ended += HandleGameEnded;
         _bossHealthBar = BossHealthBarView.Create(transform);
+        _bossWarning = BossWarningView.Create(transform);
     }
 
     private void OnEnable()
@@ -157,6 +171,9 @@ public class Waves : MonoBehaviour
             case WavePhase.Pause:
                 TickPause();
                 break;
+            case WavePhase.BossIncoming:
+                TickBossIncoming();
+                break;
         }
 
         _guard.Tick(Time.time);
@@ -192,6 +209,9 @@ public class Waves : MonoBehaviour
 
         if (_bossHealthBar != null)
             _bossHealthBar.Unbind();
+
+        if (_bossWarning != null)
+            _bossWarning.Hide();
 
         if (_guard != null)
             _guard.Clear();
@@ -292,7 +312,7 @@ public class Waves : MonoBehaviour
 
         if (_currentWave >= _progression.FinalWave)
         {
-            SpawnBoss();
+            BeginBossWarning();
             return;
         }
 
@@ -310,8 +330,42 @@ public class Waves : MonoBehaviour
         _phase = WavePhase.Spawning;
     }
 
+    private void BeginBossWarning()
+    {
+        float duration = _waveBalance.BossWarningDuration;
+
+        if (duration <= 0f || _bossWarning == null)
+        {
+            SpawnBoss();
+            return;
+        }
+
+        _phase = WavePhase.BossIncoming;
+        _bossWarningStartedAt = Time.time;
+        _bossWarning.Show(duration);
+    }
+
+    private void TickBossIncoming()
+    {
+        float remaining = BossWarningSecondsRemaining;
+
+        if (_bossWarning != null)
+            _bossWarning.SetSecondsRemaining(remaining);
+
+        if (remaining > 0f)
+            return;
+
+        if (_bossWarning != null)
+            _bossWarning.Hide();
+
+        SpawnBoss();
+    }
+
     private void SpawnBoss()
     {
+        if (_bossWarning != null)
+            _bossWarning.Hide();
+
         _phase = WavePhase.Boss;
 
         _boss = _spawner.SpawnBoss(_levelScaling.Scale(_progression.GetBossScale(), _level));
@@ -446,6 +500,9 @@ public class Waves : MonoBehaviour
     {
         if (_bossHealthBar != null)
             _bossHealthBar.Unbind();
+
+        if (_bossWarning != null)
+            _bossWarning.Hide();
 
         _runFinishedAt = Time.time;
         _phase = victory ? WavePhase.Victory : WavePhase.GameOver;
