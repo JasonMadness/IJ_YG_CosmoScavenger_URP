@@ -8,6 +8,8 @@ public class MagazineSizeUpgrade : PlayerUpgrade
     [SerializeField] private int _machineGunBonus = 5;
     [SerializeField] private WeaponDefinition _rifle;
     [SerializeField] private int _rifleBonus = 1;
+    [SerializeField] private WeaponDefinition _shotgun;
+    [SerializeField] private int _shotgunBonus = 2;
 
     public override bool IsAvailable(Player player)
     {
@@ -52,6 +54,9 @@ public class MagazineSizeUpgrade : PlayerUpgrade
 
         if (weapon == _rifle)
             return Mathf.Max(0, _rifleBonus);
+
+        if (weapon == _shotgun)
+            return Mathf.Max(0, _shotgunBonus);
 
         return 0;
     }

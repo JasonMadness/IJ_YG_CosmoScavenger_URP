@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _rarity: 1
   _title: "Вероятность уворота"
-  _dodgeChanceAmount: 0.01
+  _dodgeChanceAmount: 0.02

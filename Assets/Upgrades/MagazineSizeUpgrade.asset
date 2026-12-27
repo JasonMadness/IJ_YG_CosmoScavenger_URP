@@ -18,3 +18,5 @@ MonoBehaviour:
   _machineGunBonus: 5
   _rifle: {fileID: 11400000, guid: e56ee394ef9846e58521502f3f49badc, type: 2}
   _rifleBonus: 1
+  _shotgun: {fileID: 11400000, guid: d9222c62d4b14aeb92233a73ea215ed5, type: 2}
+  _shotgunBonus: 2

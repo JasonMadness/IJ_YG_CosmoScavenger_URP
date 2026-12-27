@@ -4,7 +4,7 @@ using UnityEngine;
 [CreateAssetMenu(fileName = "AttackSpeedUpgrade", menuName = "Progress/Upgrades/AttackSpeed")]
 public class AttackSpeedUpgrade : PlayerUpgrade
 {
-    [SerializeField] private float _attackSpeedPercent = 0.05f;
+    [SerializeField] private float _attackSpeedPercent = 0.1f;
 
     public override string GetDescription(Player player)
     {

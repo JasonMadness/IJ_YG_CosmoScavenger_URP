@@ -6,7 +6,7 @@ public class DodgeChanceUpgrade : PlayerUpgrade
 {
     private const float PercentMultiplier = 100f;
 
-    [SerializeField] private float _dodgeChanceAmount = 0.01f;
+    [SerializeField] private float _dodgeChanceAmount = 0.02f;
 
     public override string GetDescription(Player player)
     {
