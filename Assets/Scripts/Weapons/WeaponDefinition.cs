@@ -27,6 +27,9 @@ public class WeaponDefinition : ScriptableObject
     [SerializeField] private float _trailWidth = 0.14f;
     [SerializeField] private float _trailLifetime = 0.12f;
 
+    [Header("Звук")]
+    [SerializeField] private AudioClip[] _shootSounds = Array.Empty<AudioClip>();
+
     public string Title => _title;
 
     public float MinDamage => Mathf.Min(_minDamage, _maxDamage);
@@ -54,6 +57,8 @@ public class WeaponDefinition : ScriptableObject
     public float TrailWidth => _trailWidth > 0f ? _trailWidth : DefaultTrailWidth;
 
     public float TrailLifetime => _trailLifetime > 0f ? _trailLifetime : DefaultTrailLifetime;
+
+    public AudioClip[] ShootSounds => _shootSounds;
 
     public string GetDescription()
     {

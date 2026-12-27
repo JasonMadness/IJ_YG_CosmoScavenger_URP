@@ -26,3 +26,6 @@ MonoBehaviour:
   _vfxScale: 1.4
   _trailWidth: 0.2
   _trailLifetime: 0.18
+  _shootSounds:
+  - {fileID: 8300000, guid: afaa4c26f3f831244aeeb2582baf69b2, type: 3}
+  - {fileID: 8300000, guid: b388f6fcbb867ba4f90e371122b20c51, type: 3}

@@ -32,6 +32,8 @@ public class Weapon : MonoBehaviour
     private int _currentAmmo;
     private bool _isReloading;
     private float _reloadStartTime;
+    private AudioSource _audioSource;
+    private int _lastShootSoundIndex = -1;
 
     public event Action Changed;
 
@@ -74,6 +76,7 @@ public class Weapon : MonoBehaviour
 
     private void Awake()
     {
+        InitializeAudio();
         DisableLegacyModels();
         ResetMagazine();
     }
@@ -118,6 +121,7 @@ public class Weapon : MonoBehaviour
 
         _definition = definition;
         _nextShootTime = 0f;
+        _lastShootSoundIndex = -1;
         ResetMagazine();
         Changed?.Invoke();
     }
@@ -237,11 +241,63 @@ public class Weapon : MonoBehaviour
         }
 
         VfxSpawner.MuzzleFlash(_shootPoint.position, aimRotation * Vector3.forward, vfxColor, vfxScale);
+        PlayShootSound();
         _currentAmmo = Mathf.Max(0, _currentAmmo - 1);
         Changed?.Invoke();
 
         if (_currentAmmo <= 0)
             BeginReload();
+    }
+
+    private void InitializeAudio()
+    {
+        _audioSource = GetComponent<AudioSource>();
+
+        if (_audioSource == null)
+            _audioSource = gameObject.AddComponent<AudioSource>();
+
+        _audioSource.playOnAwake = false;
+        _audioSource.loop = false;
+        _audioSource.spatialBlend = 0f;
+    }
+
+    private void PlayShootSound()
+    {
+        if (_audioSource == null || _definition == null)
+            return;
+
+        AudioClip[] clips = _definition.ShootSounds;
+
+        if (clips == null || clips.Length == 0)
+            return;
+
+        int startIndex = PickShootSoundIndex(clips.Length);
+
+        for (int offset = 0; offset < clips.Length; offset++)
+        {
+            int index = (startIndex + offset) % clips.Length;
+            AudioClip clip = clips[index];
+
+            if (clip == null)
+                continue;
+
+            _lastShootSoundIndex = index;
+            _audioSource.PlayOneShot(clip, GameAudio.SfxVolume);
+            return;
+        }
+    }
+
+    private int PickShootSoundIndex(int clipCount)
+    {
+        if (clipCount <= 1)
+            return 0;
+
+        int index = UnityEngine.Random.Range(0, clipCount);
+
+        if (index == _lastShootSoundIndex)
+            index = (index + UnityEngine.Random.Range(1, clipCount)) % clipCount;
+
+        return index;
     }
 
     private void ResetMagazine()
