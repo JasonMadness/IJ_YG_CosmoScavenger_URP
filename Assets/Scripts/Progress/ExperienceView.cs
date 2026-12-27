@@ -4,6 +4,8 @@ using UnityEngine.UI;
 
 public class ExperienceView : MonoBehaviour
 {
+    private const string LevelPrefix = "Уровень ";
+
     [SerializeField] private Experience _experience;
     [SerializeField] private Slider _progressSlider;
     [SerializeField] private TMP_Text _levelLabel;
@@ -16,6 +18,6 @@ public class ExperienceView : MonoBehaviour
     public void OnExperienceChanged()
     {
         _progressSlider.value = _experience.Progress;
-        _levelLabel.text = "Level " + _experience.Level;
+        _levelLabel.text = LevelPrefix + _experience.Level;
     }
 }
