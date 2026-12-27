@@ -1,11 +1,12 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 public sealed class MetaUpgradeShopView : MonoBehaviour
 {
     [SerializeField] private MetaUpgradeCatalog _catalog;
-    [SerializeField] private Text _balanceLabel;
+    [SerializeField] private TMP_Text _balanceLabel;
     [SerializeField] private Button _closeButton;
     [SerializeField] private MetaUpgradeItemView[] _items;
 

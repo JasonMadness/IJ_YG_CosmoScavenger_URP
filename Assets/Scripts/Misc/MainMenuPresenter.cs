@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -10,8 +11,8 @@ public sealed class MainMenuPresenter : MonoBehaviour
     [SerializeField] private Button _shopButton;
     [SerializeField] private Button _resetProgressButton;
     [SerializeField] private GameObject _shopPanel;
-    [SerializeField] private Text _levelLabel;
-    [SerializeField] private Text _storyLabel;
+    [SerializeField] private TMP_Text _levelLabel;
+    [SerializeField] private TMP_Text _storyLabel;
     [SerializeField] private MainMenuSettingsView _settingsView;
 
     private MetaProgression _progression;

@@ -1,4 +1,5 @@
 using System;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -6,9 +7,9 @@ public sealed class MetaUpgradeItemView : MonoBehaviour
 {
     private const float PercentMultiplier = 100f;
 
-    [SerializeField] private Text _titleLabel;
-    [SerializeField] private Text _descriptionLabel;
-    [SerializeField] private Text _priceLabel;
+    [SerializeField] private TMP_Text _titleLabel;
+    [SerializeField] private TMP_Text _descriptionLabel;
+    [SerializeField] private TMP_Text _priceLabel;
     [SerializeField] private Button _buyButton;
 
     private MetaUpgradeDefinition _definition;

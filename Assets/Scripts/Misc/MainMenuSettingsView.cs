@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -8,7 +9,7 @@ public sealed class MainMenuSettingsView : MonoBehaviour
 
     [SerializeField] private Button _openButton;
     [SerializeField] private GameObject _panel;
-    [SerializeField] private Text _musicLabel;
+    [SerializeField] private TMP_Text _musicLabel;
     [SerializeField] private Slider _musicSlider;
     [SerializeField] private Button _closeButton;
 
