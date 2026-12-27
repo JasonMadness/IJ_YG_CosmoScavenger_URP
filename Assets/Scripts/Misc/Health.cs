@@ -81,6 +81,29 @@ public class Health : MonoBehaviour
         _damageResistance = Mathf.Clamp(_damageResistance + amount, 0f, MaxResistance);
     }
 
+    public float Heal(float amount)
+    {
+        if (_isDead || amount <= 0f)
+            return 0f;
+
+        float previousHealth = _currentHealth;
+        _currentHealth = Mathf.Min(_maxHealth, _currentHealth + amount);
+        float healed = _currentHealth - previousHealth;
+
+        if (healed > 0f)
+            HealthChanged?.Invoke();
+
+        return healed;
+    }
+
+    public float HealPercent(float percent)
+    {
+        if (float.IsNaN(percent) || float.IsInfinity(percent) || percent <= 0f)
+            return 0f;
+
+        return Heal(_maxHealth * percent);
+    }
+
     public void AddDodgeChance(float amount)
     {
         _dodgeChance = Mathf.Clamp(_dodgeChance + amount, 0f, MaxDodgeChance);
