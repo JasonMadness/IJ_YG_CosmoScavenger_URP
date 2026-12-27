@@ -21,13 +21,6 @@ public class WeaponDefinition : ScriptableObject
     [SerializeField] private int _magazineSize = 8;
     [SerializeField] private float _reloadDuration = 2f;
 
-    [Header("Модель")]
-    [SerializeField] private GameObject _modelPrefab;
-    [SerializeField] private Vector3 _modelLocalPosition;
-    [SerializeField] private Vector3 _modelLocalEuler;
-    [SerializeField] private float _modelScale = 1f;
-    [SerializeField] private Vector3 _muzzleLocalPosition;
-
     [Header("Эффекты")]
     [SerializeField] private Color _vfxColor = new Color(0.3f, 1f, 0.7f, 1f);
     [SerializeField] private float _vfxScale = 1f;
@@ -53,16 +46,6 @@ public class WeaponDefinition : ScriptableObject
     public int MagazineSize => Mathf.Max(1, _magazineSize);
 
     public float ReloadDuration => Mathf.Max(MinShootDelay, _reloadDuration);
-
-    public GameObject ModelPrefab => _modelPrefab;
-
-    public Vector3 ModelLocalPosition => _modelLocalPosition;
-
-    public Quaternion ModelLocalRotation => Quaternion.Euler(_modelLocalEuler);
-
-    public float ModelScale => _modelScale > 0f ? _modelScale : 1f;
-
-    public Vector3 MuzzleLocalPosition => _muzzleLocalPosition;
 
     public Color VfxColor => _vfxColor;
 

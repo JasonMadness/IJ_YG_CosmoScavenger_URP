@@ -15,6 +15,10 @@ public class Waves : MonoBehaviour
     [SerializeField] private WaveEnemyProgression _progression = new();
     [SerializeField] private StoryLevelScaling _levelScaling = new();
 
+    [Header("Дроп")]
+    [SerializeField] private GameObject _medKitPrefab;
+    [SerializeField] [Range(0f, 1f)] private float _medKitDropChance = 0.05f;
+
     [Header("Арена")]
     [SerializeField] private ArenaSettings _arenaSettings = new();
 
@@ -43,6 +47,7 @@ public class Waves : MonoBehaviour
     private WaveSpawner _spawner;
     private EnemyTracker _tracker;
     private StrayEnemyGuard _guard;
+    private ArenaGround _ground;
 
     private WavePhase _phase;
     private int _level = StoryModeSession.FirstLevel;
@@ -96,8 +101,8 @@ public class Waves : MonoBehaviour
     {
         _rules = new WaveRules(_waveBalance.FirstWaveCount, _waveBalance.GrowthStep);
         ArenaSpawnPoints spawnPoints = new ArenaSpawnPoints(_arenaSettings.Bounds);
-        ArenaGround ground = new ArenaGround(_arenaSettings.Bounds, _arenaSettings.FloorMask, _arenaSettings.GroundRayHeight);
-        _spawner = new WaveSpawner(_enemyFactory, _bossPrefab, _player, spawnPoints, ground);
+        _ground = new ArenaGround(_arenaSettings.Bounds, _arenaSettings.FloorMask, _arenaSettings.GroundRayHeight);
+        _spawner = new WaveSpawner(_enemyFactory, _bossPrefab, _player, spawnPoints, _ground);
         _tracker = new EnemyTracker();
         _guard = new StrayEnemyGuard(
             _tracker,
@@ -367,6 +372,9 @@ public class Waves : MonoBehaviour
         if (enemy != null && enemy.IsElite)
             _stats.RegisterEliteKill();
 
+        if (enemy != null && enemy != _boss)
+            TryDropMedKit(enemy);
+
         if (enemy == null || enemy != _boss || _phase != WavePhase.Boss)
             return;
 
@@ -374,6 +382,20 @@ public class Waves : MonoBehaviour
         DismissRemainingSummons();
         _boss = null;
         _session.Win();
+    }
+
+    private void TryDropMedKit(Enemy enemy)
+    {
+        if (_medKitPrefab == null || _medKitDropChance <= 0f)
+            return;
+
+        if (UnityEngine.Random.value >= _medKitDropChance)
+            return;
+
+        Vector3 pivot = enemy.transform.position;
+        float groundY = _ground != null ? _ground.GetFloorY(pivot) : pivot.y - enemy.GetPivotToFeet();
+        Vector3 dropPosition = new Vector3(pivot.x, groundY, pivot.z);
+        MedKitPickup.Spawn(_medKitPrefab, dropPosition, _player, _playerHealth);
     }
 
     private void RecordBossDeathPosition(Enemy boss)

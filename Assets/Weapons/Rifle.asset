@@ -15,18 +15,13 @@ MonoBehaviour:
   _title: "\u0412\u0438\u043d\u0442\u043e\u0432\u043a\u0430"
   _minDamage: 9
   _maxDamage: 15
-  _shootDelay: 2.0
+  _shootDelay: 1.0
   _projectileSpeed: 18.0
   _projectileCount: 1
   _spreadAngle: 0.0
-  _pierce: 1
+  _pierce: 0
   _magazineSize: 1
   _reloadDuration: 2
-  _modelPrefab: {fileID: 1486520699044666753, guid: 8371064ebef82ce408a7bbfd411af391, type: 3}
-  _modelLocalPosition: {x: 0.0, y: 0.0, z: 0.0}
-  _modelLocalEuler: {x: 0.0, y: 0.0, z: 0.0}
-  _modelScale: 0.75
-  _muzzleLocalPosition: {x: -0.36, y: 0.08, z: 0.0}
   _vfxColor: {r: 1, g: 0.56, b: 0.2, a: 1}
   _vfxScale: 1.4
   _trailWidth: 0.2

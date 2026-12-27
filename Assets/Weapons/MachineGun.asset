@@ -22,11 +22,6 @@ MonoBehaviour:
   _pierce: 0
   _magazineSize: 30
   _reloadDuration: 2
-  _modelPrefab: {fileID: 6676923874329628591, guid: 161f6eccfb085e1478eb905024b81670, type: 3}
-  _modelLocalPosition: {x: 0.0, y: 0.0, z: 0.0}
-  _modelLocalEuler: {x: 0.0, y: 0.0, z: 0.0}
-  _modelScale: 0.7
-  _muzzleLocalPosition: {x: -0.36, y: 0.09, z: 0.0}
   _vfxColor: {r: 1, g: 0.82, b: 0.25, a: 1}
   _vfxScale: 0.85
   _trailWidth: 0.11

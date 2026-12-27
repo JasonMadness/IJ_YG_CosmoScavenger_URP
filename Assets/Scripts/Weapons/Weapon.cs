@@ -6,7 +6,6 @@ public class Weapon : MonoBehaviour
 {
     private const float MinShootDelayMultiplier = 0.1f;
     private const float MinReloadDelayMultiplier = 0.1f;
-    private const float MultiProjectileSpreadStep = 8f;
     private const float CritMultiplier = 2f;
     private const float MinAimSqrMagnitude = 0.0001f;
     private const float MinReloadDurationEpsilon = 0.0001f;
@@ -22,7 +21,8 @@ public class Weapon : MonoBehaviour
     private readonly Dictionary<WeaponDefinition, int> _bonusMagazineByDefinition = new();
 
     private Transform _target;
-    private GameObject _modelInstance;
+    private Vector3 _aimDirection = Vector3.forward;
+    private bool _isAiming;
     private float _nextShootTime;
     private float _damageMultiplier = 1f;
     private float _shootDelayMultiplier = 1f;
@@ -75,7 +75,6 @@ public class Weapon : MonoBehaviour
     private void Awake()
     {
         DisableLegacyModels();
-        ApplyDefinitionVisuals();
         ResetMagazine();
     }
 
@@ -104,13 +103,20 @@ public class Weapon : MonoBehaviour
         _target = target != null ? target.transform : null;
     }
 
+    public void SetAiming(bool isAiming, Vector3 aimDirection)
+    {
+        _isAiming = isAiming;
+
+        if (aimDirection.sqrMagnitude > MinAimSqrMagnitude)
+            _aimDirection = aimDirection.normalized;
+    }
+
     public void SetDefinition(WeaponDefinition definition)
     {
         if (definition == null || definition == _definition)
             return;
 
         _definition = definition;
-        ApplyDefinitionVisuals();
         _nextShootTime = 0f;
         ResetMagazine();
         Changed?.Invoke();
@@ -169,7 +175,7 @@ public class Weapon : MonoBehaviour
         if (_isReloading)
             return;
 
-        if (_target == null)
+        if (_isAiming == false && _target == null)
             return;
 
         if (_currentAmmo <= 0)
@@ -185,7 +191,8 @@ public class Weapon : MonoBehaviour
 
         int projectileCount = ProjectileCount;
         int pierce = Pierce;
-        float spread = Mathf.Max(_definition.SpreadAngle, MultiProjectileSpreadStep * (projectileCount - 1));
+        float spread = _definition.SpreadAngle;
+        float spreadSegment = projectileCount > 1 ? spread / projectileCount : 0f;
         Quaternion aimRotation = GetAimRotation();
         Color vfxColor = _definition.VfxColor;
         float vfxScale = _definition.VfxScale;
@@ -204,10 +211,8 @@ public class Weapon : MonoBehaviour
             }
             else
             {
-                angleOffset = Mathf.Lerp(
-                    -spread * SpreadHalfFactor,
-                    spread * SpreadHalfFactor,
-                    i / (float)(projectileCount - 1));
+                float segmentStart = -spread * SpreadHalfFactor + spreadSegment * i;
+                angleOffset = segmentStart + UnityEngine.Random.Range(0f, spreadSegment);
             }
 
             float damageRoll = UnityEngine.Random.Range(_definition.MinDamage, _definition.MaxDamage);
@@ -237,14 +242,6 @@ public class Weapon : MonoBehaviour
 
         if (_currentAmmo <= 0)
             BeginReload();
-    }
-
-    private static void SetLayerRecursively(GameObject target, int layer)
-    {
-        target.layer = layer;
-
-        foreach (Transform child in target.transform)
-            SetLayerRecursively(child.gameObject, layer);
     }
 
     private void ResetMagazine()
@@ -278,38 +275,22 @@ public class Weapon : MonoBehaviour
 
     private Quaternion GetAimRotation()
     {
+        if (_isAiming)
+        {
+            Vector3 aimDirection = new Vector3(_aimDirection.x, 0f, _aimDirection.z);
+
+            if (aimDirection.sqrMagnitude < MinAimSqrMagnitude)
+                return _shootPoint.rotation;
+
+            return Quaternion.LookRotation(aimDirection.normalized, Vector3.up);
+        }
+
         Vector3 toTarget = _target.position - _shootPoint.position;
 
         if (toTarget.sqrMagnitude < MinAimSqrMagnitude)
             return _shootPoint.rotation;
 
         return Quaternion.LookRotation(toTarget);
-    }
-
-    private void ApplyDefinitionVisuals()
-    {
-        if (_modelInstance != null)
-        {
-            _modelInstance.SetActive(false);
-            Destroy(_modelInstance);
-            _modelInstance = null;
-        }
-
-        if (_definition == null)
-            return;
-
-        if (_definition.ModelPrefab != null)
-        {
-            _modelInstance = Instantiate(_definition.ModelPrefab, transform);
-            _modelInstance.name = "Model";
-            _modelInstance.transform.localPosition = _definition.ModelLocalPosition;
-            _modelInstance.transform.localRotation = _definition.ModelLocalRotation;
-            _modelInstance.transform.localScale = Vector3.one * _definition.ModelScale;
-            SetLayerRecursively(_modelInstance, gameObject.layer);
-        }
-
-        if (_shootPoint != null)
-            _shootPoint.localPosition = _definition.MuzzleLocalPosition;
     }
 
     private void DisableLegacyModels()
