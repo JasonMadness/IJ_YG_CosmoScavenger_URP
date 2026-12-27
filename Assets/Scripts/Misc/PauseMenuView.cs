@@ -7,8 +7,7 @@ public sealed class PauseMenuView : MonoBehaviour
     private const float PausedTimeScale = 0f;
     private const float NormalTimeScale = 1f;
     private const float Half = 0.5f;
-    private const float MinVolume = 0f;
-    private const float MaxVolume = 1f;
+    private const int VolumeSteps = 10;
     private const float PercentMultiplier = 100f;
     private const float CardWidth = 1080f;
     private const float CardHeight = 920f;
@@ -29,14 +28,16 @@ public sealed class PauseMenuView : MonoBehaviour
     private const float WarningTop = 602f;
     private const float WarningWidth = 980f;
     private const float WarningHeight = 42f;
-    private const float VolumeLabelTop = 646f;
-    private const float VolumeLabelWidth = 600f;
-    private const float VolumeLabelHeight = 34f;
-    private const float VolumeSliderTop = 684f;
+    private const float VolumeLabelTop = 648f;
+    private const float VolumeLabelWidth = 760f;
+    private const float VolumeLabelHeight = 32f;
+    private const float VolumeSliderTop = 682f;
     private const float VolumeSliderWidth = 620f;
-    private const float VolumeSliderHeight = 30f;
+    private const float VolumeSliderHeight = 28f;
+    private const float EffectsVolumeLabelTop = 720f;
+    private const float EffectsVolumeSliderTop = 754f;
     private const float VolumeHandleWidth = 44f;
-    private const float ButtonTop = 748f;
+    private const float ButtonTop = 798f;
     private const float ButtonWidth = 320f;
     private const float ButtonHeight = 78f;
     private const float ButtonSpacing = 24f;
@@ -87,8 +88,10 @@ public sealed class PauseMenuView : MonoBehaviour
     private Text _rewardTitleLabel;
     private Text _rewardLabel;
     private Text _warningLabel;
-    private Text _volumeLabel;
-    private Slider _volumeSlider;
+    private Text _musicVolumeLabel;
+    private Slider _musicVolumeSlider;
+    private Text _effectsVolumeLabel;
+    private Slider _effectsVolumeSlider;
     private Button _continueButton;
     private Button _retreatButton;
     private Text _retreatLabel;
@@ -198,11 +201,19 @@ public sealed class PauseMenuView : MonoBehaviour
         _warningLabel = CreateText(cardRect, "WarningLabel", string.Empty, WarningFontSize, FontStyle.Normal, TextAnchor.MiddleCenter, WarningColor);
         PlaceTop(_warningLabel.rectTransform, WarningTop, WarningWidth, WarningHeight);
 
-        _volumeLabel = CreateText(cardRect, "VolumeLabel", string.Empty, VolumeFontSize, FontStyle.Normal, TextAnchor.MiddleCenter, VolumeColor);
-        PlaceTop(_volumeLabel.rectTransform, VolumeLabelTop, VolumeLabelWidth, VolumeLabelHeight);
+        _musicVolumeLabel = CreateText(cardRect, "MusicVolumeLabel", string.Empty, VolumeFontSize, FontStyle.Normal, TextAnchor.MiddleCenter, VolumeColor);
+        PlaceTop(_musicVolumeLabel.rectTransform, VolumeLabelTop, VolumeLabelWidth, VolumeLabelHeight);
 
-        _volumeSlider = CreateSlider(cardRect, "VolumeSlider");
-        PlaceTop((RectTransform)_volumeSlider.transform, VolumeSliderTop, VolumeSliderWidth, VolumeSliderHeight);
+        _musicVolumeSlider = CreateSlider(cardRect, "MusicVolumeSlider");
+        PlaceTop((RectTransform)_musicVolumeSlider.transform, VolumeSliderTop, VolumeSliderWidth, VolumeSliderHeight);
+        _musicVolumeSlider.onValueChanged.AddListener(HandleMusicVolumeChanged);
+
+        _effectsVolumeLabel = CreateText(cardRect, "EffectsVolumeLabel", string.Empty, VolumeFontSize, FontStyle.Normal, TextAnchor.MiddleCenter, VolumeColor);
+        PlaceTop(_effectsVolumeLabel.rectTransform, EffectsVolumeLabelTop, VolumeLabelWidth, VolumeLabelHeight);
+
+        _effectsVolumeSlider = CreateSlider(cardRect, "EffectsVolumeSlider");
+        PlaceTop((RectTransform)_effectsVolumeSlider.transform, EffectsVolumeSliderTop, VolumeSliderWidth, VolumeSliderHeight);
+        _effectsVolumeSlider.onValueChanged.AddListener(HandleEffectsVolumeChanged);
 
         _continueButton = CreateButton(cardRect, "ContinueButton", ContinueColor, ContinueLabel, ButtonFontSize, out _);
         PlaceTop((RectTransform)_continueButton.transform, ButtonTop, ButtonWidth, ButtonHeight, -ButtonStep);
@@ -259,10 +270,9 @@ public sealed class PauseMenuView : MonoBehaviour
         slider.handleRect = handleRect;
         slider.targetGraphic = handle;
         slider.direction = Slider.Direction.LeftToRight;
-        slider.minValue = MinVolume;
-        slider.maxValue = MaxVolume;
-        slider.wholeNumbers = false;
-        slider.onValueChanged.AddListener(HandleVolumeChanged);
+        slider.minValue = 0f;
+        slider.maxValue = VolumeSteps;
+        slider.wholeNumbers = true;
         return slider;
     }
 
@@ -482,24 +492,41 @@ public sealed class PauseMenuView : MonoBehaviour
 
     private void SyncVolumeUi()
     {
-        if (_volumeSlider != null)
-            _volumeSlider.SetValueWithoutNotify(GameAudio.MasterVolume);
+        if (_musicVolumeSlider != null)
+            _musicVolumeSlider.SetValueWithoutNotify(Mathf.RoundToInt(GameAudio.MusicVolume * VolumeSteps));
 
-        RefreshVolumeLabel();
+        if (_effectsVolumeSlider != null)
+            _effectsVolumeSlider.SetValueWithoutNotify(Mathf.RoundToInt(GameAudio.SfxVolume * VolumeSteps));
+
+        RefreshVolumeLabels();
     }
 
-    private void HandleVolumeChanged(float value)
+    private void HandleMusicVolumeChanged(float value)
     {
-        GameAudio.SetMasterVolume(value);
-        RefreshVolumeLabel();
+        int step = Mathf.RoundToInt(value);
+        GameAudio.SetMusicVolume((float)step / VolumeSteps);
+        RefreshVolumeLabels();
     }
 
-    private void RefreshVolumeLabel()
+    private void HandleEffectsVolumeChanged(float value)
     {
-        if (_volumeLabel == null)
-            return;
+        int step = Mathf.RoundToInt(value);
+        GameAudio.SetSfxVolume((float)step / VolumeSteps);
+        RefreshVolumeLabels();
+    }
 
-        int percent = Mathf.RoundToInt(GameAudio.MasterVolume * PercentMultiplier);
-        _volumeLabel.text = "Громкость: " + percent + "%";
+    private void RefreshVolumeLabels()
+    {
+        if (_musicVolumeLabel != null)
+        {
+            int percent = Mathf.RoundToInt(GameAudio.MusicVolume * PercentMultiplier);
+            _musicVolumeLabel.text = "Громкость музыки: " + percent + "%";
+        }
+
+        if (_effectsVolumeLabel != null)
+        {
+            int percent = Mathf.RoundToInt(GameAudio.SfxVolume * PercentMultiplier);
+            _effectsVolumeLabel.text = "Громкость эффектов: " + percent + "%";
+        }
     }
 }

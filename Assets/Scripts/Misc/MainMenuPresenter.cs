@@ -12,6 +12,7 @@ public sealed class MainMenuPresenter : MonoBehaviour
     [SerializeField] private GameObject _shopPanel;
     [SerializeField] private Text _levelLabel;
     [SerializeField] private Text _storyLabel;
+    [SerializeField] private MainMenuSettingsView _settingsView;
 
     private MetaProgression _progression;
 
@@ -33,8 +34,16 @@ public sealed class MainMenuPresenter : MonoBehaviour
 
     private void Update()
     {
-        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-            GameAudio.ToggleUserMute();
+        if (Keyboard.current == null || Keyboard.current.escapeKey.wasPressedThisFrame == false)
+            return;
+
+        if (_settingsView != null && _settingsView.IsOpen)
+        {
+            _settingsView.Close();
+            return;
+        }
+
+        GameAudio.ToggleUserMute();
     }
 
     private void OnDisable()

@@ -2,23 +2,30 @@ using UnityEngine;
 
 public sealed class GameAudio : MonoBehaviour
 {
-    private const string VolumeKey = "game_audio_volume";
+    private const string LegacyVolumeKey = "game_audio_volume";
+    private const string MusicVolumeKey = "game_audio_music_volume";
+    private const string SfxVolumeKey = "game_audio_sfx_volume";
     private const string MuteKey = "game_audio_muted";
     private const float DefaultVolume = 1f;
     private const float MinVolume = 0f;
     private const float MaxVolume = 1f;
+    private const int VolumeSteps = 10;
     private const float MutedListenerVolume = 0f;
+    private const float UnmutedListenerVolume = 1f;
     private const int MutedValue = 1;
     private const int UnmutedValue = 0;
 
     private static GameAudio _instance;
-    private static float _masterVolume = DefaultVolume;
+    private static float _musicVolume = DefaultVolume;
+    private static float _sfxVolume = DefaultVolume;
     private static bool _isUserMuted;
     private static bool _isPaused;
     private static bool _isFocusLost;
     private static bool _isApplicationPaused;
 
-    public static float MasterVolume => _masterVolume;
+    public static float MusicVolume => _musicVolume;
+
+    public static float SfxVolume => _sfxVolume;
 
     public static bool IsUserMuted => _isUserMuted;
 
@@ -34,12 +41,17 @@ public sealed class GameAudio : MonoBehaviour
         GameObject holder = new GameObject(nameof(GameAudio));
         DontDestroyOnLoad(holder);
         _instance = holder.AddComponent<GameAudio>();
-        _masterVolume = Mathf.Clamp(PlayerPrefs.GetFloat(VolumeKey, DefaultVolume), MinVolume, MaxVolume);
+
+        float savedMusic = PlayerPrefs.GetFloat(MusicVolumeKey, PlayerPrefs.GetFloat(LegacyVolumeKey, DefaultVolume));
+        _musicVolume = SnapVolume(savedMusic);
+        _sfxVolume = SnapVolume(PlayerPrefs.GetFloat(SfxVolumeKey, DefaultVolume));
         _isUserMuted = PlayerPrefs.GetInt(MuteKey, UnmutedValue) == MutedValue;
         _isPaused = false;
         _isFocusLost = false;
         _isApplicationPaused = false;
+
         ApplyVolume();
+        holder.AddComponent<MusicPlayer>();
     }
 
     private void OnApplicationFocus(bool hasFocus)
@@ -63,16 +75,26 @@ public sealed class GameAudio : MonoBehaviour
         PlayerPrefs.Save();
     }
 
-    public static void SetMasterVolume(float volume)
+    public static void SetMusicVolume(float volume)
     {
-        float clamped = Mathf.Clamp(volume, MinVolume, MaxVolume);
+        float snapped = SnapVolume(volume);
 
-        if (Mathf.Approximately(_masterVolume, clamped))
+        if (Mathf.Approximately(_musicVolume, snapped))
             return;
 
-        _masterVolume = clamped;
-        PlayerPrefs.SetFloat(VolumeKey, _masterVolume);
-        ApplyVolume();
+        _musicVolume = snapped;
+        PlayerPrefs.SetFloat(MusicVolumeKey, _musicVolume);
+    }
+
+    public static void SetSfxVolume(float volume)
+    {
+        float snapped = SnapVolume(volume);
+
+        if (Mathf.Approximately(_sfxVolume, snapped))
+            return;
+
+        _sfxVolume = snapped;
+        PlayerPrefs.SetFloat(SfxVolumeKey, _sfxVolume);
     }
 
     public static void ToggleUserMute()
@@ -90,6 +112,15 @@ public sealed class GameAudio : MonoBehaviour
 
         _isPaused = paused;
         ApplyVolume();
+    }
+
+    private static float SnapVolume(float volume)
+    {
+        if (float.IsNaN(volume) || float.IsInfinity(volume))
+            return DefaultVolume;
+
+        float clamped = Mathf.Clamp(volume, MinVolume, MaxVolume);
+        return Mathf.Round(clamped * VolumeSteps) / VolumeSteps;
     }
 
     private static void SetFocusLost(bool focusLost)
@@ -112,6 +143,6 @@ public sealed class GameAudio : MonoBehaviour
 
     private static void ApplyVolume()
     {
-        AudioListener.volume = IsEffectivelyMuted ? MutedListenerVolume : _masterVolume;
+        AudioListener.volume = IsEffectivelyMuted ? MutedListenerVolume : UnmutedListenerVolume;
     }
 }
