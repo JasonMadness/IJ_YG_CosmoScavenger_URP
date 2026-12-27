@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -8,9 +9,9 @@ public class UpgradeSelectionView : MonoBehaviour
     [SerializeField] private UpgradeCatalog _catalog;
     [SerializeField] private GameObject _panel;
     [SerializeField] private Button[] _optionButtons;
-    [SerializeField] private Text[] _optionLabels;
+    [SerializeField] private TMP_Text[] _optionLabels;
     [SerializeField] private Button _rerollButton;
-    [SerializeField] private Text _rerollLabel;
+    [SerializeField] private TMP_Text _rerollLabel;
     [SerializeField] private RewardedAdService _rewardedAds;
 
     [Header("Веса редкости")]
@@ -90,6 +91,7 @@ public class UpgradeSelectionView : MonoBehaviour
         ApplyOptionsToUi();
         UpdateRerollButton();
 
+        _panel.transform.SetAsLastSibling();
         _panel.SetActive(true);
 
         if (wasOpen == false)
@@ -115,7 +117,7 @@ public class UpgradeSelectionView : MonoBehaviour
                 background.color = UpgradeRarityInfo.GetCardColor(upgrade.Rarity);
 
             _optionLabels[i].text =
-                $"{upgrade.Title}\n" +
+                $"<b>{upgrade.Title}</b>\n" +
                 $"<size=20><color={rarityColor}><b>{rarityTitle}</b></color></size>\n" +
                 upgrade.GetDescription(_player);
         }

@@ -1,4 +1,5 @@
 using System.Globalization;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -16,6 +17,11 @@ public sealed class BossHealthBarView : MonoBehaviour
     private const float LabelHeight = 30f;
     private const float LabelGap = 4f;
     private const float LabelWidth = 400f;
+    private const float TitlePlateWidth = 300f;
+    private const float TitlePlateHeight = 38f;
+    private const float TitlePlateOffset = 2f;
+    private const float FramePixelsPerUnitMultiplier = 1f;
+    private const float TitlePixelsPerUnitMultiplier = 2f;
     private const float BorderThickness = 2f;
     private const float TrackHorizontalInset = 10f;
     private const float TrackVerticalInset = 8f;
@@ -24,44 +30,47 @@ public sealed class BossHealthBarView : MonoBehaviour
     private const float PhaseMarkHeightOverflow = 8f;
     private const int PercentFontSize = 26;
     private const int BossLabelFontSize = 24;
-    private const float OutlineDistance = 1.5f;
+    private const float OutlineWidth = 0.2f;
 
     private const float PercentMultiplier = 100f;
     private const string PercentFormat = "0.0";
     private const string PercentSuffix = "%";
     private const string BossLabelText = "БОСС";
+    private const string FallbackFontResource = "Fonts & Materials/LiberationSans SDF";
 
-    private static readonly Color FrameColor = new Color(0.34f, 0.29f, 0.22f, 1f);
-    private static readonly Color BackgroundColor = new Color(0.02f, 0.02f, 0.025f, 0.96f);
-    private static readonly Color TrackColor = new Color(0.12f, 0.02f, 0.02f, 1f);
-    private static readonly Color FillColor = new Color(0.72f, 0.06f, 0.05f, 1f);
-    private static readonly Color FillShineColor = new Color(1f, 0.35f, 0.3f, 0.2f);
+    private static readonly Color FrameColor = new Color(0f, 0.5490196f, 1f, 0.95f);
+    private static readonly Color TitlePlateColor = new Color(0f, 0.5490196f, 1f, 1f);
+    private static readonly Color BackgroundColor = new Color(0.015f, 0.025f, 0.055f, 0.96f);
+    private static readonly Color TrackColor = new Color(0.16f, 0.03f, 0.04f, 1f);
+    private static readonly Color FillColor = new Color(0.86f, 0.12f, 0.1f, 1f);
+    private static readonly Color FillShineColor = new Color(1f, 0.55f, 0.45f, 0.18f);
     private static readonly Color PercentColor = new Color(1f, 0.96f, 0.88f, 1f);
-    private static readonly Color BossLabelColor = new Color(1f, 0.86f, 0.55f, 1f);
+    private static readonly Color BossLabelColor = new Color(1f, 1f, 1f, 1f);
     private static readonly Color OutlineColor = new Color(0f, 0f, 0f, 0.85f);
     private static readonly Color PhaseMarkColor = new Color(0.02f, 0.02f, 0.02f, 0.85f);
-    private static readonly Color PhaseTickColor = new Color(1f, 0.88f, 0.62f, 0.95f);
+    private static readonly Color PhaseTickColor = new Color(1f, 0.82f, 0.45f, 0.95f);
+
+    private Sprite _frameSprite;
+    private Sprite _titleSprite;
 
     private Health _health;
     private GameObject _root;
     private RectTransform _fillRect;
     private RectTransform _phase2Mark;
     private RectTransform _phase3Mark;
-    private Text _percentLabel;
+    private TMP_Text _percentLabel;
 
-    public static BossHealthBarView Create(Transform parent)
+    public static BossHealthBarView Create(Transform parent, Sprite frameSprite = null, Sprite titleSprite = null)
     {
         GameObject host = new GameObject(nameof(BossHealthBarView));
 
         if (parent != null)
             host.transform.SetParent(parent, false);
 
-        return host.AddComponent<BossHealthBarView>();
-    }
-
-    private void Awake()
-    {
-        EnsureBuilt();
+        BossHealthBarView view = host.AddComponent<BossHealthBarView>();
+        view._frameSprite = frameSprite;
+        view._titleSprite = titleSprite;
+        return view;
     }
 
     private void OnDestroy()
@@ -136,6 +145,24 @@ public sealed class BossHealthBarView : MonoBehaviour
         mark.anchorMax = new Vector2(x, Half);
     }
 
+    private static TMP_FontAsset ResolveFont()
+    {
+        if (TMP_Settings.defaultFontAsset != null)
+            return TMP_Settings.defaultFontAsset;
+
+        return Resources.Load<TMP_FontAsset>(FallbackFontResource);
+    }
+
+    private static void ApplySprite(Image image, Sprite sprite, float pixelsPerUnitMultiplier)
+    {
+        if (image == null || sprite == null)
+            return;
+
+        image.sprite = sprite;
+        image.type = Image.Type.Sliced;
+        image.pixelsPerUnitMultiplier = pixelsPerUnitMultiplier;
+    }
+
     private void EnsureBuilt()
     {
         if (_root != null)
@@ -163,7 +190,16 @@ public sealed class BossHealthBarView : MonoBehaviour
         barRect.anchoredPosition = new Vector2(0f, -BarTop);
         barRect.sizeDelta = new Vector2(BarWidth, BarHeight);
 
-        Text bossLabel = CreateText(barRect, "BossLabel", BossLabelFontSize, BossLabelColor);
+        Image titlePlate = CreateImage(barRect, "TitlePlate", TitlePlateColor);
+        ApplySprite(titlePlate, _titleSprite, TitlePixelsPerUnitMultiplier);
+        RectTransform titlePlateRect = titlePlate.rectTransform;
+        titlePlateRect.anchorMin = new Vector2(Half, 1f);
+        titlePlateRect.anchorMax = new Vector2(Half, 1f);
+        titlePlateRect.pivot = new Vector2(Half, 0f);
+        titlePlateRect.anchoredPosition = new Vector2(0f, LabelGap - TitlePlateOffset);
+        titlePlateRect.sizeDelta = new Vector2(TitlePlateWidth, TitlePlateHeight);
+
+        TMP_Text bossLabel = CreateText(barRect, "BossLabel", BossLabelFontSize, BossLabelColor);
         bossLabel.text = BossLabelText;
         RectTransform labelRect = bossLabel.rectTransform;
         labelRect.anchorMin = new Vector2(Half, 1f);
@@ -171,9 +207,9 @@ public sealed class BossHealthBarView : MonoBehaviour
         labelRect.pivot = new Vector2(Half, 0f);
         labelRect.anchoredPosition = new Vector2(0f, LabelGap);
         labelRect.sizeDelta = new Vector2(LabelWidth, LabelHeight);
-        AddOutline(bossLabel);
 
         Image frame = CreateImage(barRect, "Frame", FrameColor);
+        ApplySprite(frame, _frameSprite, FramePixelsPerUnitMultiplier);
         Stretch(frame.rectTransform);
 
         Image background = CreateImage(barRect, "Background", BackgroundColor);
@@ -201,7 +237,6 @@ public sealed class BossHealthBarView : MonoBehaviour
 
         _percentLabel = CreateText(barRect, "PercentLabel", PercentFontSize, PercentColor);
         Stretch(_percentLabel.rectTransform);
-        AddOutline(_percentLabel);
 
         _percentLabel.text = PercentMultiplier.ToString(PercentFormat, CultureInfo.InvariantCulture) + PercentSuffix;
         _root.SetActive(false);
@@ -230,13 +265,6 @@ public sealed class BossHealthBarView : MonoBehaviour
         return mark;
     }
 
-    private static void AddOutline(Text text)
-    {
-        Outline outline = text.gameObject.AddComponent<Outline>();
-        outline.effectColor = OutlineColor;
-        outline.effectDistance = new Vector2(OutlineDistance, -OutlineDistance);
-    }
-
     private static RectTransform CreateRect(Transform parent, string objectName)
     {
         GameObject go = new GameObject(objectName, typeof(RectTransform));
@@ -255,18 +283,20 @@ public sealed class BossHealthBarView : MonoBehaviour
         return image;
     }
 
-    private static Text CreateText(Transform parent, string objectName, int fontSize, Color color)
+    private static TMP_Text CreateText(Transform parent, string objectName, int fontSize, Color color)
     {
         RectTransform rect = CreateRect(parent, objectName);
-        Text text = rect.gameObject.AddComponent<Text>();
-        text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        TMP_Text text = rect.gameObject.AddComponent<TextMeshProUGUI>();
+        text.font = ResolveFont();
         text.fontSize = fontSize;
-        text.fontStyle = FontStyle.Bold;
-        text.alignment = TextAnchor.MiddleCenter;
+        text.fontStyle = FontStyles.Bold;
+        text.alignment = TextAlignmentOptions.Center;
         text.color = color;
+        text.outlineWidth = OutlineWidth;
+        text.outlineColor = OutlineColor;
         text.raycastTarget = false;
-        text.horizontalOverflow = HorizontalWrapMode.Overflow;
-        text.verticalOverflow = VerticalWrapMode.Overflow;
+        text.enableWordWrapping = false;
+        text.overflowMode = TextOverflowModes.Overflow;
         return text;
     }
 

@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -9,8 +10,8 @@ public class WeaponHudView : MonoBehaviour
     [SerializeField] private Weapon _weapon;
     [SerializeField] private Slider _ammoSlider;
     [SerializeField] private Slider _reloadSlider;
-    [SerializeField] private Text _ammoLabel;
-    [SerializeField] private Text _reloadLabel;
+    [SerializeField] private TMP_Text _ammoLabel;
+    [SerializeField] private TMP_Text _reloadLabel;
 
     private void OnEnable()
     {

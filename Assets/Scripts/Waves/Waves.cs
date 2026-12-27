@@ -33,6 +33,11 @@ public class Waves : MonoBehaviour
     [SerializeField] private Player _player;
     [SerializeField] private Health _playerHealth;
 
+    [Header("UI")]
+    [SerializeField] private Sprite _bossBarSprite;
+    [SerializeField] private Sprite _bossTitleSprite;
+    [SerializeField] private Sprite _bossWarningSprite;
+
     [SerializeField] private int _currentWave = InitialWave;
 
     private readonly GameSession _session = new();
@@ -130,8 +135,8 @@ public class Waves : MonoBehaviour
         _tracker.EnemyDamaged += HandleEnemyDamaged;
         _tracker.AllCleared += HandleAllEnemiesCleared;
         _session.Ended += HandleGameEnded;
-        _bossHealthBar = BossHealthBarView.Create(transform);
-        _bossWarning = BossWarningView.Create(transform);
+        _bossHealthBar = BossHealthBarView.Create(transform, _bossBarSprite, _bossTitleSprite);
+        _bossWarning = BossWarningView.Create(transform, _bossWarningSprite, _bossTitleSprite);
     }
 
     private void OnEnable()

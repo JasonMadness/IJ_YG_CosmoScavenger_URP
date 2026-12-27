@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -11,8 +12,12 @@ public sealed class BossWarningView : MonoBehaviour
 
     private const float PanelWidth = 640f;
     private const float PanelHeight = 340f;
-    private const float BorderThickness = 2f;
-    private const float LabelTop = 26f;
+    private const float PanelPixelsPerUnitMultiplier = 2.5f;
+    private const float TitlePlateTop = 16f;
+    private const float TitlePlateWidth = 540f;
+    private const float TitlePlateHeight = 68f;
+    private const float TitlePixelsPerUnitMultiplier = 2f;
+    private const float LabelTop = 24f;
     private const float LabelHeight = 58f;
     private const float LabelWidth = 600f;
     private const float CountOffsetY = -44f;
@@ -20,33 +25,35 @@ public sealed class BossWarningView : MonoBehaviour
     private const float CountWidth = 600f;
     private const int LabelFontSize = 40;
     private const int CountFontSize = 176;
-    private const float OutlineDistance = 3f;
+    private const float OutlineWidth = 0.25f;
 
     private const string LabelText = "БОСС ПРИБЛИЖАЕТСЯ";
+    private const string FallbackFontResource = "Fonts & Materials/LiberationSans SDF";
 
-    private static readonly Color FrameColor = new Color(0.42f, 0.33f, 0.22f, 0.95f);
-    private static readonly Color BackgroundColor = new Color(0.02f, 0.02f, 0.03f, 0.78f);
-    private static readonly Color LabelColor = new Color(1f, 0.82f, 0.38f, 1f);
-    private static readonly Color CountColor = new Color(0.95f, 0.18f, 0.12f, 1f);
+    private static readonly Color PanelColor = new Color(0f, 0.5490196f, 1f, 0.95f);
+    private static readonly Color TitlePlateColor = new Color(0f, 0.5490196f, 1f, 1f);
+    private static readonly Color LabelColor = new Color(1f, 0.82f, 0.45f, 1f);
+    private static readonly Color CountColor = new Color(1f, 0.32f, 0.22f, 1f);
     private static readonly Color OutlineColor = new Color(0f, 0f, 0f, 0.9f);
 
+    private Sprite _panelSprite;
+    private Sprite _titleSprite;
+
     private GameObject _root;
-    private Text _countLabel;
+    private TMP_Text _countLabel;
     private int _lastSeconds = -1;
 
-    public static BossWarningView Create(Transform parent)
+    public static BossWarningView Create(Transform parent, Sprite panelSprite = null, Sprite titleSprite = null)
     {
         GameObject host = new GameObject(nameof(BossWarningView));
 
         if (parent != null)
             host.transform.SetParent(parent, false);
 
-        return host.AddComponent<BossWarningView>();
-    }
-
-    private void Awake()
-    {
-        EnsureBuilt();
+        BossWarningView view = host.AddComponent<BossWarningView>();
+        view._panelSprite = panelSprite;
+        view._titleSprite = titleSprite;
+        return view;
     }
 
     public void Show(float seconds)
@@ -78,6 +85,24 @@ public sealed class BossWarningView : MonoBehaviour
             _root.SetActive(false);
     }
 
+    private static TMP_FontAsset ResolveFont()
+    {
+        if (TMP_Settings.defaultFontAsset != null)
+            return TMP_Settings.defaultFontAsset;
+
+        return Resources.Load<TMP_FontAsset>(FallbackFontResource);
+    }
+
+    private static void ApplySprite(Image image, Sprite sprite, float pixelsPerUnitMultiplier)
+    {
+        if (image == null || sprite == null)
+            return;
+
+        image.sprite = sprite;
+        image.type = Image.Type.Sliced;
+        image.pixelsPerUnitMultiplier = pixelsPerUnitMultiplier;
+    }
+
     private void EnsureBuilt()
     {
         if (_root != null)
@@ -105,13 +130,20 @@ public sealed class BossWarningView : MonoBehaviour
         panelRect.anchoredPosition = Vector2.zero;
         panelRect.sizeDelta = new Vector2(PanelWidth, PanelHeight);
 
-        Image frame = CreateImage(panelRect, "Frame", FrameColor);
-        Stretch(frame.rectTransform);
+        Image panel = CreateImage(panelRect, "Panel", PanelColor);
+        ApplySprite(panel, _panelSprite, PanelPixelsPerUnitMultiplier);
+        Stretch(panel.rectTransform);
 
-        Image background = CreateImage(panelRect, "Background", BackgroundColor);
-        Inset(background.rectTransform, BorderThickness, BorderThickness, BorderThickness, BorderThickness);
+        Image titlePlate = CreateImage(panelRect, "TitlePlate", TitlePlateColor);
+        ApplySprite(titlePlate, _titleSprite, TitlePixelsPerUnitMultiplier);
+        RectTransform titlePlateRect = titlePlate.rectTransform;
+        titlePlateRect.anchorMin = new Vector2(Half, 1f);
+        titlePlateRect.anchorMax = new Vector2(Half, 1f);
+        titlePlateRect.pivot = new Vector2(Half, 1f);
+        titlePlateRect.anchoredPosition = new Vector2(0f, -TitlePlateTop);
+        titlePlateRect.sizeDelta = new Vector2(TitlePlateWidth, TitlePlateHeight);
 
-        Text label = CreateText<Text>(panelRect, "WarningLabel");
+        TMP_Text label = CreateText(panelRect, "WarningLabel");
         label.text = LabelText;
         label.fontSize = LabelFontSize;
         label.color = LabelColor;
@@ -121,9 +153,8 @@ public sealed class BossWarningView : MonoBehaviour
         labelRect.pivot = new Vector2(Half, 1f);
         labelRect.anchoredPosition = new Vector2(0f, -LabelTop);
         labelRect.sizeDelta = new Vector2(LabelWidth, LabelHeight);
-        AddOutline(label);
 
-        _countLabel = CreateText<Text>(panelRect, "CountLabel");
+        _countLabel = CreateText(panelRect, "CountLabel");
         _countLabel.fontSize = CountFontSize;
         _countLabel.color = CountColor;
         RectTransform countRect = _countLabel.rectTransform;
@@ -132,7 +163,6 @@ public sealed class BossWarningView : MonoBehaviour
         countRect.pivot = new Vector2(Half, Half);
         countRect.anchoredPosition = new Vector2(0f, CountOffsetY);
         countRect.sizeDelta = new Vector2(CountWidth, CountHeight);
-        AddOutline(_countLabel);
 
         _root.SetActive(false);
     }
@@ -155,24 +185,19 @@ public sealed class BossWarningView : MonoBehaviour
         return image;
     }
 
-    private static T CreateText<T>(Transform parent, string objectName) where T : Text
+    private static TMP_Text CreateText(Transform parent, string objectName)
     {
         RectTransform rect = CreateRect(parent, objectName);
-        T text = rect.gameObject.AddComponent<T>();
-        text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        text.fontStyle = FontStyle.Bold;
-        text.alignment = TextAnchor.MiddleCenter;
+        TMP_Text text = rect.gameObject.AddComponent<TextMeshProUGUI>();
+        text.font = ResolveFont();
+        text.fontStyle = FontStyles.Bold;
+        text.alignment = TextAlignmentOptions.Center;
+        text.outlineWidth = OutlineWidth;
+        text.outlineColor = OutlineColor;
         text.raycastTarget = false;
-        text.horizontalOverflow = HorizontalWrapMode.Overflow;
-        text.verticalOverflow = VerticalWrapMode.Overflow;
+        text.enableWordWrapping = false;
+        text.overflowMode = TextOverflowModes.Overflow;
         return text;
-    }
-
-    private static void AddOutline(Text text)
-    {
-        Outline outline = text.gameObject.AddComponent<Outline>();
-        outline.effectColor = OutlineColor;
-        outline.effectDistance = new Vector2(OutlineDistance, -OutlineDistance);
     }
 
     private static void Stretch(RectTransform rect)
@@ -181,12 +206,5 @@ public sealed class BossWarningView : MonoBehaviour
         rect.anchorMax = Vector2.one;
         rect.offsetMin = Vector2.zero;
         rect.offsetMax = Vector2.zero;
-    }
-
-    private static void Inset(RectTransform rect, float left, float right, float top, float bottom)
-    {
-        Stretch(rect);
-        rect.offsetMin = new Vector2(left, bottom);
-        rect.offsetMax = new Vector2(-right, -top);
     }
 }

@@ -1,5 +1,5 @@
+using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 public sealed class VictoryBannerView : MonoBehaviour
 {
@@ -16,8 +16,8 @@ public sealed class VictoryBannerView : MonoBehaviour
 
     [SerializeField] private CanvasGroup _group;
     [SerializeField] private RectTransform _titleRect;
-    [SerializeField] private Text _titleLabel;
-    [SerializeField] private Text _partLabel;
+    [SerializeField] private TMP_Text _titleLabel;
+    [SerializeField] private TMP_Text _partLabel;
 
     private float _elapsed;
     private bool _visible;

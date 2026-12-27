@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -24,9 +25,9 @@ public sealed class RunResultsPresenter : MonoBehaviour
 
     [Header("Панель результатов")]
     [SerializeField] private GameObject _panel;
-    [SerializeField] private Text _titleLabel;
-    [SerializeField] private Text _rewardLabel;
-    [SerializeField] private Text _progressLabel;
+    [SerializeField] private TMP_Text _titleLabel;
+    [SerializeField] private TMP_Text _rewardLabel;
+    [SerializeField] private TMP_Text _progressLabel;
     [SerializeField] private Button _restartButton;
     [SerializeField] private Button _mapButton;
 
@@ -340,7 +341,10 @@ public sealed class RunResultsPresenter : MonoBehaviour
             _progressLabel.text = BuildProgressText(progression, victory, newPart);
 
         if (_panel != null)
+        {
+            _panel.transform.SetAsLastSibling();
             _panel.SetActive(true);
+        }
     }
 
     private string BuildRewardText(RunReward reward)

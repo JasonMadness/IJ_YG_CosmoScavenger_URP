@@ -1,10 +1,10 @@
+using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 public class WavesView : MonoBehaviour
 {
     [SerializeField] private Waves _waves;
-    [SerializeField] private Text _waveText;
+    [SerializeField] private TMP_Text _waveText;
 
     private string _lastText;
 

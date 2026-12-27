@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -11,6 +12,12 @@ public sealed class PauseMenuView : MonoBehaviour
     private const float PercentMultiplier = 100f;
     private const float CardWidth = 1080f;
     private const float CardHeight = 920f;
+    private const float CardPixelsPerUnitMultiplier = 2.5f;
+    private const float TitlePlateWidth = 480f;
+    private const float TitlePlateHeight = 68f;
+    private const float TitlePlateTop = 14f;
+    private const float TitlePixelsPerUnitMultiplier = 2f;
+    private const float SliderPixelsPerUnitMultiplier = 1f;
     private const float TitleWidth = 960f;
     private const float TitleHeight = 64f;
     private const float TitleTop = 18f;
@@ -42,6 +49,9 @@ public sealed class PauseMenuView : MonoBehaviour
     private const float ButtonHeight = 78f;
     private const float ButtonSpacing = 24f;
     private const float ButtonStep = ButtonWidth + ButtonSpacing;
+    private const float ButtonPixelsPerUnitMultiplier = 1.15f;
+    private const float ButtonTextPaddingHorizontal = 20f;
+    private const float ButtonTextPaddingVertical = 8f;
     private const float RewardLineSpacing = 1.12f;
     private const int TitleFontSize = 54;
     private const int LevelFontSize = 28;
@@ -58,43 +68,49 @@ public sealed class PauseMenuView : MonoBehaviour
     private const string ConfirmRetreatLabel = "Вы уверены?";
     private const string MenuLabel = "В главное меню";
     private const string TimeFormat = "00";
+    private const string FallbackFontResource = "Fonts & Materials/LiberationSans SDF";
 
     private static readonly Color OverlayColor = new Color(0.01f, 0.015f, 0.03f, 0.78f);
-    private static readonly Color CardColor = new Color(0.055f, 0.075f, 0.12f, 0.99f);
+    private static readonly Color CardColor = new Color(0f, 0.5490196f, 1f, 0.95f);
+    private static readonly Color TitlePlateColor = new Color(0f, 0.5490196f, 1f, 1f);
     private static readonly Color TitleColor = new Color(1f, 1f, 1f, 1f);
     private static readonly Color LevelColor = new Color(1f, 0.82f, 0.38f, 1f);
-    private static readonly Color StatsColor = new Color(0.82f, 0.88f, 0.96f, 1f);
+    private static readonly Color StatsColor = new Color(0.9f, 0.95f, 1f, 1f);
     private static readonly Color RewardTitleColor = new Color(1f, 0.82f, 0.38f, 1f);
     private static readonly Color RewardColor = new Color(0.9f, 0.94f, 1f, 1f);
-    private static readonly Color WarningColor = new Color(0.72f, 0.55f, 0.5f, 1f);
+    private static readonly Color WarningColor = new Color(1f, 0.86f, 0.72f, 1f);
     private static readonly Color VolumeColor = new Color(0.82f, 0.88f, 0.96f, 1f);
-    private static readonly Color SliderBackgroundColor = new Color(0.13f, 0.16f, 0.22f, 1f);
-    private static readonly Color SliderFillColor = new Color(0.2f, 0.6f, 0.52f, 1f);
-    private static readonly Color SliderHandleColor = new Color(0.95f, 0.97f, 1f, 1f);
-    private static readonly Color ContinueColor = new Color(0.14f, 0.42f, 0.36f, 1f);
-    private static readonly Color RetreatColor = new Color(0.56f, 0.25f, 0.16f, 1f);
-    private static readonly Color ConfirmRetreatColor = new Color(0.7f, 0.2f, 0.12f, 1f);
-    private static readonly Color MenuColor = new Color(0.18f, 0.27f, 0.46f, 1f);
+    private static readonly Color SliderBackgroundColor = new Color(0f, 0.5490196f, 1f, 1f);
+    private static readonly Color SliderFillColor = new Color(0.4f, 0.85f, 1f, 1f);
+    private static readonly Color SliderHandleColor = new Color(1f, 1f, 1f, 1f);
+    private static readonly Color ContinueColor = new Color(0f, 0.5490196f, 1f, 1f);
+    private static readonly Color RetreatColor = new Color(1f, 0.32f, 0.32f, 1f);
+    private static readonly Color ConfirmRetreatColor = new Color(0.9f, 0.18f, 0.18f, 1f);
+    private static readonly Color MenuColor = new Color(1f, 0.68f, 0.16f, 1f);
     private static readonly Color ButtonTextColor = new Color(1f, 1f, 1f, 1f);
 
     [SerializeField] private Pause _pause;
     [SerializeField] private Waves _waves;
     [SerializeField] private RunResultsPresenter _runResults;
-    [SerializeField] private Font _font;
+    [SerializeField] private TMP_FontAsset _fontAsset;
+    [SerializeField] private Sprite _panelSprite;
+    [SerializeField] private Sprite _windowSprite;
+    [SerializeField] private Sprite _titleSprite;
+    [SerializeField] private Sprite _buttonSprite;
 
     private GameObject _panel;
-    private Text _levelLabel;
-    private Text _statsLabel;
-    private Text _rewardTitleLabel;
-    private Text _rewardLabel;
-    private Text _warningLabel;
-    private Text _musicVolumeLabel;
+    private TMP_Text _levelLabel;
+    private TMP_Text _statsLabel;
+    private TMP_Text _rewardTitleLabel;
+    private TMP_Text _rewardLabel;
+    private TMP_Text _warningLabel;
+    private TMP_Text _musicVolumeLabel;
     private Slider _musicVolumeSlider;
-    private Text _effectsVolumeLabel;
+    private TMP_Text _effectsVolumeLabel;
     private Slider _effectsVolumeSlider;
     private Button _continueButton;
     private Button _retreatButton;
-    private Text _retreatLabel;
+    private TMP_Text _retreatLabel;
     private Button _menuButton;
     private bool _isOpen;
     private bool _retreatConfirmed;
@@ -166,6 +182,16 @@ public sealed class PauseMenuView : MonoBehaviour
         rect.sizeDelta = new Vector2(width, height);
     }
 
+    private static void ApplySprite(Image image, Sprite sprite, float pixelsPerUnitMultiplier)
+    {
+        if (image == null || sprite == null)
+            return;
+
+        image.sprite = sprite;
+        image.type = Image.Type.Sliced;
+        image.pixelsPerUnitMultiplier = pixelsPerUnitMultiplier;
+    }
+
     private void BuildLayout()
     {
         RectTransform root = (RectTransform)transform;
@@ -175,6 +201,7 @@ public sealed class PauseMenuView : MonoBehaviour
         _panel = overlay.gameObject;
 
         Image card = CreateImage(overlay.transform, "Card", CardColor);
+        ApplySprite(card, _windowSprite, CardPixelsPerUnitMultiplier);
         RectTransform cardRect = card.rectTransform;
         cardRect.anchorMin = new Vector2(Half, Half);
         cardRect.anchorMax = new Vector2(Half, Half);
@@ -182,33 +209,38 @@ public sealed class PauseMenuView : MonoBehaviour
         cardRect.anchoredPosition = Vector2.zero;
         cardRect.sizeDelta = new Vector2(CardWidth, CardHeight);
 
-        Text title = CreateText(cardRect, "Title", "Пауза", TitleFontSize, FontStyle.Bold, TextAnchor.MiddleCenter, TitleColor);
+        Image titlePlate = CreateImage(cardRect, "TitlePlate", TitlePlateColor);
+        ApplySprite(titlePlate, _titleSprite, TitlePixelsPerUnitMultiplier);
+        titlePlate.raycastTarget = false;
+        PlaceTop(titlePlate.rectTransform, TitlePlateTop, TitlePlateWidth, TitlePlateHeight);
+
+        TMP_Text title = CreateText(cardRect, "Title", "Пауза", TitleFontSize, FontStyles.Bold, TextAlignmentOptions.Center, TitleColor);
         PlaceTop(title.rectTransform, TitleTop, TitleWidth, TitleHeight);
 
-        _levelLabel = CreateText(cardRect, "LevelLabel", string.Empty, LevelFontSize, FontStyle.Bold, TextAnchor.MiddleCenter, LevelColor);
+        _levelLabel = CreateText(cardRect, "LevelLabel", string.Empty, LevelFontSize, FontStyles.Bold, TextAlignmentOptions.Center, LevelColor);
         PlaceTop(_levelLabel.rectTransform, LevelTop, StatsWidth, LevelHeight);
 
-        _statsLabel = CreateText(cardRect, "StatsLabel", string.Empty, StatsFontSize, FontStyle.Normal, TextAnchor.MiddleCenter, StatsColor);
+        _statsLabel = CreateText(cardRect, "StatsLabel", string.Empty, StatsFontSize, FontStyles.Normal, TextAlignmentOptions.Center, StatsColor);
         PlaceTop(_statsLabel.rectTransform, StatsTop, StatsWidth, StatsHeight);
 
-        _rewardTitleLabel = CreateText(cardRect, "RewardTitle", string.Empty, RewardTitleFontSize, FontStyle.Bold, TextAnchor.MiddleCenter, RewardTitleColor);
+        _rewardTitleLabel = CreateText(cardRect, "RewardTitle", string.Empty, RewardTitleFontSize, FontStyles.Bold, TextAlignmentOptions.Center, RewardTitleColor);
         PlaceTop(_rewardTitleLabel.rectTransform, RewardTitleTop, RewardTitleWidth, RewardTitleHeight);
 
-        _rewardLabel = CreateText(cardRect, "RewardLabel", string.Empty, RewardFontSize, FontStyle.Normal, TextAnchor.UpperCenter, RewardColor);
+        _rewardLabel = CreateText(cardRect, "RewardLabel", string.Empty, RewardFontSize, FontStyles.Normal, TextAlignmentOptions.Top, RewardColor);
         _rewardLabel.lineSpacing = RewardLineSpacing;
         PlaceTop(_rewardLabel.rectTransform, RewardTop, RewardWidth, RewardHeight);
 
-        _warningLabel = CreateText(cardRect, "WarningLabel", string.Empty, WarningFontSize, FontStyle.Normal, TextAnchor.MiddleCenter, WarningColor);
+        _warningLabel = CreateText(cardRect, "WarningLabel", string.Empty, WarningFontSize, FontStyles.Normal, TextAlignmentOptions.Center, WarningColor);
         PlaceTop(_warningLabel.rectTransform, WarningTop, WarningWidth, WarningHeight);
 
-        _musicVolumeLabel = CreateText(cardRect, "MusicVolumeLabel", string.Empty, VolumeFontSize, FontStyle.Normal, TextAnchor.MiddleCenter, VolumeColor);
+        _musicVolumeLabel = CreateText(cardRect, "MusicVolumeLabel", string.Empty, VolumeFontSize, FontStyles.Normal, TextAlignmentOptions.Center, VolumeColor);
         PlaceTop(_musicVolumeLabel.rectTransform, VolumeLabelTop, VolumeLabelWidth, VolumeLabelHeight);
 
         _musicVolumeSlider = CreateSlider(cardRect, "MusicVolumeSlider");
         PlaceTop((RectTransform)_musicVolumeSlider.transform, VolumeSliderTop, VolumeSliderWidth, VolumeSliderHeight);
         _musicVolumeSlider.onValueChanged.AddListener(HandleMusicVolumeChanged);
 
-        _effectsVolumeLabel = CreateText(cardRect, "EffectsVolumeLabel", string.Empty, VolumeFontSize, FontStyle.Normal, TextAnchor.MiddleCenter, VolumeColor);
+        _effectsVolumeLabel = CreateText(cardRect, "EffectsVolumeLabel", string.Empty, VolumeFontSize, FontStyles.Normal, TextAlignmentOptions.Center, VolumeColor);
         PlaceTop(_effectsVolumeLabel.rectTransform, EffectsVolumeLabelTop, VolumeLabelWidth, VolumeLabelHeight);
 
         _effectsVolumeSlider = CreateSlider(cardRect, "EffectsVolumeSlider");
@@ -227,14 +259,16 @@ public sealed class PauseMenuView : MonoBehaviour
         _panel.SetActive(false);
     }
 
-    private Button CreateButton(Transform parent, string objectName, Color color, string label, int fontSize, out Text labelText)
+    private Button CreateButton(Transform parent, string objectName, Color color, string label, int fontSize, out TMP_Text labelText)
     {
         Image image = CreateImage(parent, objectName, color);
+        ApplySprite(image, _buttonSprite, ButtonPixelsPerUnitMultiplier);
         Button button = image.gameObject.AddComponent<Button>();
         button.targetGraphic = image;
 
-        labelText = CreateText(image.rectTransform, "Label", label, fontSize, FontStyle.Bold, TextAnchor.MiddleCenter, ButtonTextColor);
+        labelText = CreateText(image.rectTransform, "Label", label, fontSize, FontStyles.Bold, TextAlignmentOptions.Center, ButtonTextColor);
         Stretch(labelText.rectTransform);
+        labelText.margin = new Vector4(ButtonTextPaddingHorizontal, ButtonTextPaddingVertical, ButtonTextPaddingHorizontal, ButtonTextPaddingVertical);
         return button;
     }
 
@@ -244,12 +278,14 @@ public sealed class PauseMenuView : MonoBehaviour
         Slider slider = root.gameObject.AddComponent<Slider>();
 
         Image background = CreateImage(root, "Background", SliderBackgroundColor);
+        ApplySprite(background, _panelSprite, SliderPixelsPerUnitMultiplier);
         Stretch(background.rectTransform);
 
         RectTransform fillArea = CreateRect(root, "Fill Area");
         Stretch(fillArea);
 
         Image fill = CreateImage(fillArea, "Fill", SliderFillColor);
+        ApplySprite(fill, _panelSprite, SliderPixelsPerUnitMultiplier);
         RectTransform fillRect = fill.rectTransform;
         fillRect.anchorMin = Vector2.zero;
         fillRect.anchorMax = Vector2.one;
@@ -263,6 +299,7 @@ public sealed class PauseMenuView : MonoBehaviour
         handleArea.offsetMax = new Vector2(-VolumeHandleWidth * Half, 0f);
 
         Image handle = CreateImage(handleArea, "Handle", SliderHandleColor);
+        ApplySprite(handle, _panelSprite, SliderPixelsPerUnitMultiplier);
         RectTransform handleRect = handle.rectTransform;
         handleRect.sizeDelta = new Vector2(VolumeHandleWidth, 0f);
 
@@ -276,17 +313,17 @@ public sealed class PauseMenuView : MonoBehaviour
         return slider;
     }
 
-    private Text CreateText(
+    private TMP_Text CreateText(
         Transform parent,
         string objectName,
         string content,
         int fontSize,
-        FontStyle fontStyle,
-        TextAnchor alignment,
+        FontStyles fontStyle,
+        TextAlignmentOptions alignment,
         Color color)
     {
         RectTransform rect = CreateRect(parent, objectName);
-        Text text = rect.gameObject.AddComponent<Text>();
+        TMP_Text text = rect.gameObject.AddComponent<TextMeshProUGUI>();
         text.font = ResolveFont();
         text.fontSize = fontSize;
         text.fontStyle = fontStyle;
@@ -294,17 +331,21 @@ public sealed class PauseMenuView : MonoBehaviour
         text.color = color;
         text.text = content;
         text.raycastTarget = false;
-        text.horizontalOverflow = HorizontalWrapMode.Wrap;
-        text.verticalOverflow = VerticalWrapMode.Overflow;
+        text.richText = true;
+        text.enableWordWrapping = true;
+        text.overflowMode = TextOverflowModes.Overflow;
         return text;
     }
 
-    private Font ResolveFont()
+    private TMP_FontAsset ResolveFont()
     {
-        if (_font != null)
-            return _font;
+        if (_fontAsset != null)
+            return _fontAsset;
 
-        return Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        if (TMP_Settings.defaultFontAsset != null)
+            return TMP_Settings.defaultFontAsset;
+
+        return Resources.Load<TMP_FontAsset>(FallbackFontResource);
     }
 
     private bool CanOpen()

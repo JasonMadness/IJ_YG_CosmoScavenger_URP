@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -5,7 +6,7 @@ public class ExperienceView : MonoBehaviour
 {
     [SerializeField] private Experience _experience;
     [SerializeField] private Slider _progressSlider;
-    [SerializeField] private Text _levelLabel;
+    [SerializeField] private TMP_Text _levelLabel;
 
     private void Start()
     {
