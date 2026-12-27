@@ -57,6 +57,7 @@ public class Waves : MonoBehaviour
     private float _runFinishedAt;
     private EnemyWaveScale _currentScale;
     private Enemy _boss;
+    private BossHealthBarView _bossHealthBar;
 
     public int CurrentLevel => _level;
 
@@ -116,6 +117,7 @@ public class Waves : MonoBehaviour
         _tracker.EnemyDamaged += HandleEnemyDamaged;
         _tracker.AllCleared += HandleAllEnemiesCleared;
         _session.Ended += HandleGameEnded;
+        _bossHealthBar = BossHealthBarView.Create(transform);
     }
 
     private void OnEnable()
@@ -187,6 +189,9 @@ public class Waves : MonoBehaviour
 
         _boss = null;
         _dismissBuffer.Clear();
+
+        if (_bossHealthBar != null)
+            _bossHealthBar.Unbind();
 
         if (_guard != null)
             _guard.Clear();
@@ -326,7 +331,11 @@ public class Waves : MonoBehaviour
         if (bossBehaviour == null)
             bossBehaviour = boss.gameObject.AddComponent<Boss>();
 
-        bossBehaviour.Initialize(_player, _bossSettings, _arenaSettings.Bounds, SpawnBossSummon);
+        BossSettings bossSettings = _bossSettings ?? new BossSettings();
+        bossBehaviour.Initialize(_player, bossSettings, _arenaSettings.Bounds, SpawnBossSummon);
+
+        if (_bossHealthBar != null)
+            _bossHealthBar.Bind(boss.GetComponent<Health>(), bossSettings.Phase2Threshold, bossSettings.Phase3Threshold);
     }
 
     private Enemy SpawnBossSummon(EnemyArchetype archetype, Vector3 position)
@@ -380,6 +389,10 @@ public class Waves : MonoBehaviour
 
         RecordBossDeathPosition(enemy);
         DismissRemainingSummons();
+
+        if (_bossHealthBar != null)
+            _bossHealthBar.Unbind();
+
         _boss = null;
         _session.Win();
     }
@@ -431,6 +444,9 @@ public class Waves : MonoBehaviour
 
     private void HandleGameEnded(bool victory)
     {
+        if (_bossHealthBar != null)
+            _bossHealthBar.Unbind();
+
         _runFinishedAt = Time.time;
         _phase = victory ? WavePhase.Victory : WavePhase.GameOver;
         Ended?.Invoke(victory);

@@ -79,6 +79,7 @@ public sealed class Boss : MonoBehaviour
         _health = GetComponent<Health>();
         _meleeAttack = GetComponent<EnemyMeleeAttack>();
         _meleeAnimation = GetComponent<EnemyMeleeAnimation>();
+        RemoveWorldHealthBar();
     }
 
     private void Update()
@@ -593,6 +594,20 @@ public sealed class Boss : MonoBehaviour
         position.z = Mathf.Clamp(position.z, minZ, maxZ);
 
         return position;
+    }
+
+    private void RemoveWorldHealthBar()
+    {
+        HealthView[] healthViews = GetComponentsInChildren<HealthView>(true);
+
+        for (int i = 0; i < healthViews.Length; i++)
+        {
+            if (healthViews[i] == null)
+                continue;
+
+            healthViews[i].gameObject.SetActive(false);
+            Destroy(healthViews[i].gameObject);
+        }
     }
 
     private void SpawnTelegraph(GroundTelegraph telegraph)
