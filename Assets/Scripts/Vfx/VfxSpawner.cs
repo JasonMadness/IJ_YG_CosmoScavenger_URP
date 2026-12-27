@@ -585,6 +585,57 @@ public static class VfxSpawner
     private const float PartCollectedGlowSizeMax = 0.22f;
     private const float PartCollectedGlowUpward = 0.3f;
 
+    private const int MedKitDropSparkCount = 12;
+    private const int MedKitCollectedSparkCount = 10;
+    private const int MedKitCollectedGlowCount = 8;
+    private const float MedKitDropRippleStart = 0.2f;
+    private const float MedKitDropRippleEnd = 1.4f;
+    private const float MedKitDropRippleDuration = 0.4f;
+    private const float MedKitDropRippleAlpha = 0.85f;
+    private const float MedKitDropDiscStart = 0.15f;
+    private const float MedKitDropDiscEnd = 0.85f;
+    private const float MedKitDropDiscDuration = 0.32f;
+    private const float MedKitDropDiscAlpha = 0.45f;
+    private const float MedKitDropStarStart = 0.45f;
+    private const float MedKitDropStarEnd = 1.8f;
+    private const float MedKitDropStarDuration = 0.22f;
+    private const float MedKitDropStarAlpha = 0.95f;
+    private const float MedKitDropDotStart = 0.7f;
+    private const float MedKitDropDotEnd = 2.1f;
+    private const float MedKitDropDotDuration = 0.3f;
+    private const float MedKitDropDotAlpha = 0.75f;
+    private const float MedKitDropSparkCone = 0.8f;
+    private const float MedKitDropSparkSpeedMin = 1.5f;
+    private const float MedKitDropSparkSpeedMax = 4.5f;
+    private const float MedKitDropSparkLifeMin = 0.22f;
+    private const float MedKitDropSparkLifeMax = 0.45f;
+    private const float MedKitDropSparkSizeMin = 0.05f;
+    private const float MedKitDropSparkSizeMax = 0.1f;
+    private const float MedKitDropSparkUpward = 0.5f;
+    private const float MedKitCollectedStarStart = 0.55f;
+    private const float MedKitCollectedStarEnd = 2.1f;
+    private const float MedKitCollectedStarDuration = 0.24f;
+    private const float MedKitCollectedRingStart = 0.4f;
+    private const float MedKitCollectedRingEnd = 2.4f;
+    private const float MedKitCollectedRingDuration = 0.32f;
+    private const float MedKitCollectedRingAlpha = 0.9f;
+    private const float MedKitCollectedSparkCone = 0.85f;
+    private const float MedKitCollectedSparkSpeedMin = 1.4f;
+    private const float MedKitCollectedSparkSpeedMax = 4.8f;
+    private const float MedKitCollectedSparkLifeMin = 0.2f;
+    private const float MedKitCollectedSparkLifeMax = 0.42f;
+    private const float MedKitCollectedSparkSizeMin = 0.06f;
+    private const float MedKitCollectedSparkSizeMax = 0.11f;
+    private const float MedKitCollectedSparkUpward = 0.55f;
+    private const float MedKitCollectedGlowSpread = 0.25f;
+    private const float MedKitCollectedGlowSpeedMin = 0.7f;
+    private const float MedKitCollectedGlowSpeedMax = 2.6f;
+    private const float MedKitCollectedGlowLifeMin = 0.22f;
+    private const float MedKitCollectedGlowLifeMax = 0.45f;
+    private const float MedKitCollectedGlowSizeMin = 0.09f;
+    private const float MedKitCollectedGlowSizeMax = 0.18f;
+    private const float MedKitCollectedGlowUpward = 0.4f;
+
     public static readonly Color DefaultPlayerColor = new Color(0.3f, 1f, 0.7f, 1f);
     public static readonly Color EnemyProjectileColor = new Color(1f, 0.32f, 0.14f, 1f);
     public static readonly Color DangerColor = new Color(1f, 0.26f, 0.12f, 1f);
@@ -594,6 +645,7 @@ public static class VfxSpawner
     public static readonly Color SummonColor = new Color(0.82f, 0.28f, 1f, 1f);
     public static readonly Color PhaseShiftColor = new Color(1f, 0.16f, 0.1f, 1f);
     public static readonly Color PartColor = new Color(1f, 0.78f, 0.22f, 1f);
+    public static readonly Color MedKitColor = new Color(0.4f, 1f, 0.55f, 1f);
 
     private static readonly Color SmokeColor = new Color(0.26f, 0.24f, 0.23f, 0.55f);
     private static readonly Color HotExplosionColor = new Color(1f, 0.3f, 0.1f, 1f);
@@ -1609,6 +1661,122 @@ public static class VfxSpawner
             PartCollectedGlowSizeMax,
             PartColor,
             PartCollectedGlowUpward);
+    }
+
+    public static void MedKitDrop(Vector3 groundPosition)
+    {
+        Vector3 ground = GroundPoint(groundPosition);
+        Vector3 center = ground + Vector3.up * ExplosionCenterHeight;
+        Color bright = Color.Lerp(MedKitColor, Color.white, BrightMixHigh);
+
+        SpawnGroundRipple(
+            ground,
+            MedKitDropRippleStart,
+            MedKitDropRippleEnd,
+            MedKitDropRippleDuration,
+            bright,
+            MedKitDropRippleAlpha,
+            0f,
+            0f);
+        SpawnGroundDisc(
+            ground,
+            MedKitDropDiscStart,
+            MedKitDropDiscEnd,
+            MedKitDropDiscDuration,
+            MedKitColor,
+            MedKitDropDiscAlpha,
+            0f,
+            0f,
+            0f);
+        SpawnBillboardFlash(
+            VfxAssets.AdditiveStar,
+            center,
+            bright,
+            MedKitDropStarStart,
+            MedKitDropStarEnd,
+            MedKitDropStarDuration,
+            MedKitDropStarAlpha,
+            Random.Range(0f, FullCircleDegrees));
+        SpawnBillboardFlash(
+            VfxAssets.AdditiveSoftDot,
+            center,
+            MedKitColor,
+            MedKitDropDotStart,
+            MedKitDropDotEnd,
+            MedKitDropDotDuration,
+            MedKitDropDotAlpha,
+            0f);
+        EmitSparkBurst(
+            center,
+            Vector3.up,
+            MedKitDropSparkCone,
+            MedKitDropSparkCount,
+            MedKitDropSparkSpeedMin,
+            MedKitDropSparkSpeedMax,
+            MedKitDropSparkLifeMin,
+            MedKitDropSparkLifeMax,
+            MedKitDropSparkSizeMin,
+            MedKitDropSparkSizeMax,
+            bright,
+            MedKitDropSparkUpward);
+    }
+
+    public static void MedKitCollected(Vector3 position)
+    {
+        Color bright = Color.Lerp(MedKitColor, Color.white, BrightMixHigh);
+
+        SpawnBillboardFlash(
+            VfxAssets.AdditiveStar,
+            position,
+            bright,
+            MedKitCollectedStarStart,
+            MedKitCollectedStarEnd,
+            MedKitCollectedStarDuration,
+            MedKitDropStarAlpha,
+            Random.Range(0f, FullCircleDegrees));
+        SpawnBillboardFlash(
+            VfxAssets.AdditiveRing,
+            position,
+            Color.Lerp(MedKitColor, Color.white, RingBrightMix),
+            MedKitCollectedRingStart,
+            MedKitCollectedRingEnd,
+            MedKitCollectedRingDuration,
+            MedKitCollectedRingAlpha,
+            0f);
+        SpawnBillboardFlash(
+            VfxAssets.AdditiveSoftDot,
+            position,
+            MedKitColor,
+            MedKitDropDotStart,
+            MedKitDropDotEnd,
+            MedKitDropDotDuration,
+            MedKitDropDotAlpha,
+            0f);
+        EmitSparkBurst(
+            position,
+            Vector3.up,
+            MedKitCollectedSparkCone,
+            MedKitCollectedSparkCount,
+            MedKitCollectedSparkSpeedMin,
+            MedKitCollectedSparkSpeedMax,
+            MedKitCollectedSparkLifeMin,
+            MedKitCollectedSparkLifeMax,
+            MedKitCollectedSparkSizeMin,
+            MedKitCollectedSparkSizeMax,
+            bright,
+            MedKitCollectedSparkUpward);
+        EmitGlowBurst(
+            position,
+            MedKitCollectedGlowCount,
+            MedKitCollectedGlowSpread,
+            MedKitCollectedGlowSpeedMin,
+            MedKitCollectedGlowSpeedMax,
+            MedKitCollectedGlowLifeMin,
+            MedKitCollectedGlowLifeMax,
+            MedKitCollectedGlowSizeMin,
+            MedKitCollectedGlowSizeMax,
+            MedKitColor,
+            MedKitCollectedGlowUpward);
     }
 
     private static void SpawnImpact(Vector3 position, Vector3 normal, Color color, float scale, bool critical)
