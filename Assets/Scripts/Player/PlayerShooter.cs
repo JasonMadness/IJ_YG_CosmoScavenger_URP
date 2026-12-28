@@ -141,6 +141,11 @@ public class PlayerShooter : MonoBehaviour
         _weapon.IncreaseReloadSpeed(percent);
     }
 
+    public void IncreaseAllMagazineSizes(int amount)
+    {
+        _weapon.AddGlobalMagazineBonus(amount);
+    }
+
     public Vector2 GetDamageRange(float extraDamagePercent = 0f)
     {
         return _weapon.GetDamageRange(extraDamagePercent);

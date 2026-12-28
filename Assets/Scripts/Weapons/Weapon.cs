@@ -27,6 +27,7 @@ public class Weapon : MonoBehaviour
     private float _damageMultiplier = 1f;
     private float _shootDelayMultiplier = 1f;
     private float _reloadDelayMultiplier = 1f;
+    private int _globalMagazineBonus;
     private int _bonusPierce;
     private float _critChance;
     private int _currentAmmo;
@@ -52,7 +53,7 @@ public class Weapon : MonoBehaviour
     public float CritDamageMultiplier => CritMultiplier;
 
     public int MagazineSize => _definition != null
-        ? _definition.MagazineSize + GetBonusMagazine(_definition)
+        ? _definition.MagazineSize + GetBonusMagazine(_definition) + _globalMagazineBonus
         : 0;
 
     public int CurrentAmmo => _currentAmmo;
@@ -168,6 +169,16 @@ public class Weapon : MonoBehaviour
         _reloadDelayMultiplier = Mathf.Max(
             _reloadDelayMultiplier * (1f - percent),
             MinReloadDelayMultiplier);
+        Changed?.Invoke();
+    }
+
+    public void AddGlobalMagazineBonus(int amount)
+    {
+        if (amount == 0)
+            return;
+
+        _globalMagazineBonus = Mathf.Max(0, _globalMagazineBonus + amount);
+        _currentAmmo = Mathf.Min(_currentAmmo + Mathf.Max(0, amount), MagazineSize);
         Changed?.Invoke();
     }
 

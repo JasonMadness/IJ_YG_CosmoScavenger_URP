@@ -44,9 +44,18 @@ public class Player : MonoBehaviour
 
     public float CritDamageMultiplier => _playerShooter.CritDamageMultiplier;
 
+    public float MaxHealth => _health.MaxHealth;
+
+    public float HealthRegeneration => _health.HealthRegeneration;
+
+    public float Vampirism => _vampirism;
+
+    private float _vampirism;
+
     private void OnEnable()
     {
         _health.Damaged += HandleDamaged;
+        Enemy.AnyDamaged += HandleEnemyDamaged;
         _playerMover.MoveDirectionChanged += _playerRotator.OnMoveDirectionChanged;
         _enemyDetector.ClosestEnemyDetected += _playerRotator.OnEnemyDetected;
         _enemyDetector.ClosestEnemyDetected += _playerShooter.OnEnemyDetected;
@@ -55,6 +64,7 @@ public class Player : MonoBehaviour
     private void OnDisable()
     {
         _health.Damaged -= HandleDamaged;
+        Enemy.AnyDamaged -= HandleEnemyDamaged;
         _playerMover.MoveDirectionChanged -= _playerRotator.OnMoveDirectionChanged;
         _enemyDetector.ClosestEnemyDetected -= _playerRotator.OnEnemyDetected;
         _enemyDetector.ClosestEnemyDetected -= _playerShooter.OnEnemyDetected;
@@ -142,8 +152,34 @@ public class Player : MonoBehaviour
         _playerShooter.IncreaseReloadSpeed(percent);
     }
 
+    public void IncreaseAllMagazineSizes(int amount)
+    {
+        _playerShooter.IncreaseAllMagazineSizes(amount);
+    }
+
+    public void IncreaseHealthRegeneration(float amountPerSecond)
+    {
+        _health.AddHealthRegeneration(amountPerSecond);
+    }
+
+    public void IncreaseVampirism(float percent)
+    {
+        if (float.IsNaN(percent) || float.IsInfinity(percent) || percent <= 0f)
+            return;
+
+        _vampirism += percent;
+    }
+
     private void HandleDamaged(float damage)
     {
         VfxSpawner.PlayerDamaged(damage);
+    }
+
+    private void HandleEnemyDamaged(float damage)
+    {
+        if (_vampirism <= 0f || damage <= 0f)
+            return;
+
+        _health.Heal(damage * _vampirism);
     }
 }

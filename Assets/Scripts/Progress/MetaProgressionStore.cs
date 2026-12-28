@@ -16,6 +16,13 @@ public sealed class MetaProgressionData
     [SerializeField] private float _bonusHealth;
     [SerializeField] private float _bonusDodge;
     [SerializeField] private float _bonusRunExperience;
+    [SerializeField] private float _bonusAttackRadius;
+    [SerializeField] private float _bonusMagazineSize;
+    [SerializeField] private float _bonusReloadSpeed;
+    [SerializeField] private float _bonusCritChance;
+    [SerializeField] private float _bonusPierce;
+    [SerializeField] private float _bonusHealthRegeneration;
+    [SerializeField] private float _bonusVampirism;
     [SerializeField] private int _availableBonuses;
     [SerializeField] private int _saveVersion;
 
@@ -85,6 +92,48 @@ public sealed class MetaProgressionData
         set => _bonusRunExperience = SanitizeBonus(value);
     }
 
+    public float BonusAttackRadius
+    {
+        get => _bonusAttackRadius;
+        set => _bonusAttackRadius = SanitizeBonus(value);
+    }
+
+    public float BonusMagazineSize
+    {
+        get => _bonusMagazineSize;
+        set => _bonusMagazineSize = SanitizeBonus(value);
+    }
+
+    public float BonusReloadSpeed
+    {
+        get => _bonusReloadSpeed;
+        set => _bonusReloadSpeed = SanitizeBonus(value);
+    }
+
+    public float BonusCritChance
+    {
+        get => _bonusCritChance;
+        set => _bonusCritChance = SanitizeBonus(value);
+    }
+
+    public float BonusPierce
+    {
+        get => _bonusPierce;
+        set => _bonusPierce = SanitizeBonus(value);
+    }
+
+    public float BonusHealthRegeneration
+    {
+        get => _bonusHealthRegeneration;
+        set => _bonusHealthRegeneration = SanitizeBonus(value);
+    }
+
+    public float BonusVampirism
+    {
+        get => _bonusVampirism;
+        set => _bonusVampirism = SanitizeBonus(value);
+    }
+
     public int AvailableBonuses
     {
         get => _availableBonuses;
@@ -117,6 +166,13 @@ public sealed class MetaProgressionData
         _bonusHealth = SanitizeBonus(_bonusHealth);
         _bonusDodge = SanitizeBonus(_bonusDodge);
         _bonusRunExperience = SanitizeBonus(_bonusRunExperience);
+        _bonusAttackRadius = SanitizeBonus(_bonusAttackRadius);
+        _bonusMagazineSize = SanitizeBonus(_bonusMagazineSize);
+        _bonusReloadSpeed = SanitizeBonus(_bonusReloadSpeed);
+        _bonusCritChance = SanitizeBonus(_bonusCritChance);
+        _bonusPierce = SanitizeBonus(_bonusPierce);
+        _bonusHealthRegeneration = SanitizeBonus(_bonusHealthRegeneration);
+        _bonusVampirism = SanitizeBonus(_bonusVampirism);
         _availableBonuses = Mathf.Max(0, _availableBonuses);
         _saveVersion = Mathf.Max(0, _saveVersion);
     }

@@ -20,6 +20,13 @@ public sealed class MetaProgression : MonoBehaviour
     [SerializeField] private float _bonusHealth;
     [SerializeField] private float _bonusDodge;
     [SerializeField] private float _bonusRunExperience;
+    [SerializeField] private float _bonusAttackRadius;
+    [SerializeField] private float _bonusMagazineSize;
+    [SerializeField] private float _bonusReloadSpeed;
+    [SerializeField] private float _bonusCritChance;
+    [SerializeField] private float _bonusPierce;
+    [SerializeField] private float _bonusHealthRegeneration;
+    [SerializeField] private float _bonusVampirism;
     [SerializeField] private int _availableBonuses;
 
     private readonly MetaProgressionStore _store = new MetaProgressionStore();
@@ -60,6 +67,20 @@ public sealed class MetaProgression : MonoBehaviour
     public float BonusDodge => _bonusDodge;
 
     public float BonusRunExperience => _bonusRunExperience;
+
+    public float BonusAttackRadius => _bonusAttackRadius;
+
+    public float BonusMagazineSize => _bonusMagazineSize;
+
+    public float BonusReloadSpeed => _bonusReloadSpeed;
+
+    public float BonusCritChance => _bonusCritChance;
+
+    public float BonusPierce => _bonusPierce;
+
+    public float BonusHealthRegeneration => _bonusHealthRegeneration;
+
+    public float BonusVampirism => _bonusVampirism;
 
     public int AvailableBonuses => _availableBonuses;
 
@@ -178,6 +199,20 @@ public sealed class MetaProgression : MonoBehaviour
                 return _bonusDodge;
             case PermanentBonus.RunExperience:
                 return _bonusRunExperience;
+            case PermanentBonus.AttackRadius:
+                return _bonusAttackRadius;
+            case PermanentBonus.MagazineSize:
+                return _bonusMagazineSize;
+            case PermanentBonus.ReloadSpeed:
+                return _bonusReloadSpeed;
+            case PermanentBonus.CritChance:
+                return _bonusCritChance;
+            case PermanentBonus.Pierce:
+                return _bonusPierce;
+            case PermanentBonus.HealthRegeneration:
+                return _bonusHealthRegeneration;
+            case PermanentBonus.Vampirism:
+                return _bonusVampirism;
             default:
                 return 0f;
         }
@@ -240,6 +275,13 @@ public sealed class MetaProgression : MonoBehaviour
         _bonusHealth = 0f;
         _bonusDodge = 0f;
         _bonusRunExperience = 0f;
+        _bonusAttackRadius = 0f;
+        _bonusMagazineSize = 0f;
+        _bonusReloadSpeed = 0f;
+        _bonusCritChance = 0f;
+        _bonusPierce = 0f;
+        _bonusHealthRegeneration = 0f;
+        _bonusVampirism = 0f;
         _availableBonuses = 0;
 
         NotifyChanged();
@@ -282,6 +324,27 @@ public sealed class MetaProgression : MonoBehaviour
             case PermanentBonus.RunExperience:
                 _bonusRunExperience += amount;
                 break;
+            case PermanentBonus.AttackRadius:
+                _bonusAttackRadius += amount;
+                break;
+            case PermanentBonus.MagazineSize:
+                _bonusMagazineSize += amount;
+                break;
+            case PermanentBonus.ReloadSpeed:
+                _bonusReloadSpeed += amount;
+                break;
+            case PermanentBonus.CritChance:
+                _bonusCritChance += amount;
+                break;
+            case PermanentBonus.Pierce:
+                _bonusPierce += amount;
+                break;
+            case PermanentBonus.HealthRegeneration:
+                _bonusHealthRegeneration += amount;
+                break;
+            case PermanentBonus.Vampirism:
+                _bonusVampirism += amount;
+                break;
         }
     }
 
@@ -320,6 +383,13 @@ public sealed class MetaProgression : MonoBehaviour
         data.BonusHealth = _bonusHealth;
         data.BonusDodge = _bonusDodge;
         data.BonusRunExperience = _bonusRunExperience;
+        data.BonusAttackRadius = _bonusAttackRadius;
+        data.BonusMagazineSize = _bonusMagazineSize;
+        data.BonusReloadSpeed = _bonusReloadSpeed;
+        data.BonusCritChance = _bonusCritChance;
+        data.BonusPierce = _bonusPierce;
+        data.BonusHealthRegeneration = _bonusHealthRegeneration;
+        data.BonusVampirism = _bonusVampirism;
         data.AvailableBonuses = _availableBonuses;
         data.SaveVersion = CurrentSaveVersion;
         return data;
@@ -339,6 +409,13 @@ public sealed class MetaProgression : MonoBehaviour
         _bonusHealth = SanitizeBonus(data.BonusHealth);
         _bonusDodge = SanitizeBonus(data.BonusDodge);
         _bonusRunExperience = SanitizeBonus(data.BonusRunExperience);
+        _bonusAttackRadius = SanitizeBonus(data.BonusAttackRadius);
+        _bonusMagazineSize = SanitizeBonus(data.BonusMagazineSize);
+        _bonusReloadSpeed = SanitizeBonus(data.BonusReloadSpeed);
+        _bonusCritChance = SanitizeBonus(data.BonusCritChance);
+        _bonusPierce = SanitizeBonus(data.BonusPierce);
+        _bonusHealthRegeneration = SanitizeBonus(data.BonusHealthRegeneration);
+        _bonusVampirism = SanitizeBonus(data.BonusVampirism);
 
         _availableBonuses = data.SaveVersion < FirstSaveVersionWithBonuses
             ? Mathf.Max(0, data.CurrentExperience)
@@ -354,5 +431,12 @@ public enum PermanentBonus
     Armor,
     Health,
     Dodge,
-    RunExperience
+    RunExperience,
+    AttackRadius,
+    MagazineSize,
+    ReloadSpeed,
+    CritChance,
+    Pierce,
+    HealthRegeneration,
+    Vampirism
 }

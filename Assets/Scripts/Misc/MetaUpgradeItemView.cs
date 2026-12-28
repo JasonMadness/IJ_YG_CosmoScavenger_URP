@@ -69,12 +69,62 @@ public sealed class MetaUpgradeItemView : MonoBehaviour
         return text;
     }
 
+    public void ApplyCompactLayout(float cardWidth)
+    {
+        float labelWidth = Mathf.Max(120f, cardWidth - 200f);
+        float descriptionWidth = Mathf.Max(100f, cardWidth - 190f);
+
+        ConfigureLabel(_titleLabel, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(14f, -5f), new Vector2(labelWidth, 28f), 18f);
+        ConfigureLabel(_descriptionLabel, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(14f, -32f), new Vector2(descriptionWidth, 69f), 11f);
+        ConfigureLabel(_priceLabel, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-14f, -6f), new Vector2(140f, 28f), 18f);
+
+        if (_priceLabel != null)
+            _priceLabel.alignment = TextAlignmentOptions.TopRight;
+
+        if (_buyButton != null && _buyButton.transform is RectTransform buttonRect)
+        {
+            buttonRect.anchorMin = new Vector2(1f, 0f);
+            buttonRect.anchorMax = new Vector2(1f, 0f);
+            buttonRect.pivot = new Vector2(1f, 0f);
+            buttonRect.anchoredPosition = new Vector2(-14f, 8f);
+            buttonRect.sizeDelta = new Vector2(140f, 40f);
+        }
+    }
+
+    private static void ConfigureLabel(
+        TMP_Text label,
+        Vector2 anchor,
+        Vector2 pivot,
+        Vector2 anchoredPosition,
+        Vector2 size,
+        float fontSize)
+    {
+        if (label == null)
+            return;
+
+        RectTransform rect = label.rectTransform;
+        rect.anchorMin = anchor;
+        rect.anchorMax = anchor;
+        rect.pivot = pivot;
+        rect.anchoredPosition = anchoredPosition;
+        rect.sizeDelta = size;
+        label.fontSize = fontSize;
+    }
+
     private string FormatEffect(float amount)
     {
-        if (_definition.Bonus == PermanentBonus.Armor)
-            return "+" + amount.ToString("0.##");
-
-        return "+" + Mathf.RoundToInt(amount * PercentMultiplier) + "%";
+        switch (_definition.Bonus)
+        {
+            case PermanentBonus.Armor:
+                return "+" + amount.ToString("0.##");
+            case PermanentBonus.MagazineSize:
+            case PermanentBonus.Pierce:
+                return "+" + Mathf.RoundToInt(amount);
+            case PermanentBonus.HealthRegeneration:
+                return "+" + amount.ToString("0.##") + " HP/с";
+            default:
+                return "+" + Mathf.RoundToInt(amount * PercentMultiplier) + "%";
+        }
     }
 
     private void HandleBuy()

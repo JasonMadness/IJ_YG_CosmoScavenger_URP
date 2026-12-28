@@ -15,6 +15,7 @@ public class Health : MonoBehaviour
     private float _currentHealth;
     private float _damageResistance;
     private float _dodgeChance;
+    private float _healthRegeneration;
     private bool _isDead;
 
     public float CurrentHealth => _currentHealth;
@@ -24,6 +25,8 @@ public class Health : MonoBehaviour
     public float DamageResistance => _damageResistance;
 
     public float DodgeChance => _dodgeChance;
+
+    public float HealthRegeneration => _healthRegeneration;
 
     public event Action Died;
 
@@ -35,6 +38,17 @@ public class Health : MonoBehaviour
     {
         _baseMaxHealth = _maxHealth;
         _currentHealth = _maxHealth;
+    }
+
+    private void Update()
+    {
+        if (_isDead || _healthRegeneration <= 0f)
+            return;
+
+        if (_currentHealth >= _maxHealth)
+            return;
+
+        Heal(_healthRegeneration * Time.deltaTime);
     }
 
     public void ApplyMaxHealthMultiplier(float multiplier)
@@ -107,6 +121,14 @@ public class Health : MonoBehaviour
     public void AddDodgeChance(float amount)
     {
         _dodgeChance = Mathf.Clamp(_dodgeChance + amount, 0f, MaxDodgeChance);
+    }
+
+    public void AddHealthRegeneration(float amountPerSecond)
+    {
+        if (float.IsNaN(amountPerSecond) || float.IsInfinity(amountPerSecond) || amountPerSecond <= 0f)
+            return;
+
+        _healthRegeneration += amountPerSecond;
     }
 
     public void ResetDamageResistance()

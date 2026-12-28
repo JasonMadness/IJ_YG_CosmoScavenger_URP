@@ -42,7 +42,15 @@ public class Enemy : MonoBehaviour
 
     public EnemyEliteKind EliteKind => _eliteKind;
 
+    public static event Action<float> AnyDamaged;
+
     public event Action<float> Damaged;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticEvents()
+    {
+        AnyDamaged = null;
+    }
 
     private void Awake()
     {
@@ -194,7 +202,10 @@ public class Enemy : MonoBehaviour
         float applied = Mathf.Max(0f, before - _health.CurrentHealth);
 
         if (applied > 0f)
+        {
             Damaged?.Invoke(applied);
+            AnyDamaged?.Invoke(applied);
+        }
     }
 
     public void PlayHitFeedback(bool critical)
