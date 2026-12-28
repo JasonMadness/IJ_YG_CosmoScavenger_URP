@@ -68,7 +68,7 @@ public sealed class PauseMenuView : MonoBehaviour
     private const string ConfirmRetreatLabel = "Вы уверены?";
     private const string MenuLabel = "В главное меню";
     private const string TimeFormat = "00";
-    private const string FallbackFontResource = "Fonts & Materials/LiberationSans SDF";
+    private const string FallbackFontResource = "Fonts & Materials/Jupiter SDF";
 
     private static readonly Color OverlayColor = new Color(0.01f, 0.015f, 0.03f, 0.78f);
     private static readonly Color CardColor = new Color(0f, 0.5490196f, 1f, 0.95f);

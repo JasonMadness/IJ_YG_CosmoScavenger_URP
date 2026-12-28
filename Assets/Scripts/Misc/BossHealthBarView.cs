@@ -36,7 +36,7 @@ public sealed class BossHealthBarView : MonoBehaviour
     private const string PercentFormat = "0.0";
     private const string PercentSuffix = "%";
     private const string BossLabelText = "БОСС";
-    private const string FallbackFontResource = "Fonts & Materials/LiberationSans SDF";
+    private const string FallbackFontResource = "Fonts & Materials/Jupiter SDF";
 
     private static readonly Color FrameColor = new Color(0f, 0.5490196f, 1f, 0.95f);
     private static readonly Color TitlePlateColor = new Color(0f, 0.5490196f, 1f, 1f);

@@ -42,6 +42,15 @@ p = pen_of(); xform(p, 'N', (470 / 520.0, 0, 0, 1, 0, 0))
 frame(p, 520, 260, 680, 390, t=30, rad=(45, 45, 45, 45), ri=12)
 rect(p, 505, 215, 700, 255)
 add('uni2116', 0x2116, 760, p)
+# degree sign
+p = pen_of(); frame(p, 75, 200, 295, 420, t=64, rad=(75, 75, 75, 75), ri=12)
+add('uni00B0', 0xB0, 370, p)
+# middle dot
+p = pen_of(); rect(p, 50, 175, 120, 245); add('uni00B7', 0xB7, 170, p)
+# right arrow
+p = pen_of(); rect(p, 0, 175, 410, 245)
+xform(p, 'greater', (215 / 323.0, 0, 0, 280 / 420.0, 270, 70))
+add('uni2192', 0x2192, 520, p)
 
 # ---------- apply ----------
 order = f.getGlyphOrder()
@@ -75,7 +84,8 @@ for gn, g in glyf.glyphs.items():
         xme = max(xme, lsb + (g.xMax - g.xMin))
 hh.advanceWidthMax = advmax; hh.minLeftSideBearing = mlsb; hh.minRightSideBearing = mrsb; hh.xMaxExtent = xme
 os2 = f['OS/2']; os2.usWinAscent = 640; os2.sCapHeight = 420; os2.sxHeight = 320
-os2.ulUnicodeRange1 |= (1 << 9); os2.ulCodePageRange1 |= (1 << 2)
+os2.ulUnicodeRange1 |= (1 << 1) | (1 << 9); os2.ulUnicodeRange2 |= (1 << 5)
+os2.ulCodePageRange1 |= (1 << 2)
 os2.usFirstCharIndex = 0x20; os2.usLastCharIndex = 0xFB02
 for tag in ('hdmx', 'LTSH', 'VDMX'):
     if tag in f:

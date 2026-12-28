@@ -57,7 +57,7 @@ public static class DamageNumberSpawner
         TMP_FontAsset font = TMP_Settings.defaultFontAsset;
 
         if (font == null)
-            font = Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+            font = Resources.Load<TMP_FontAsset>("Fonts & Materials/Jupiter SDF");
 
         if (font != null)
             text.font = font;
