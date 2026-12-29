@@ -5,6 +5,7 @@ using UnityEngine;
 public sealed class MetaUpgradeDefinition
 {
     [SerializeField] private PermanentBonus _bonus;
+    [SerializeField] private UpgradeRarity _rarity = UpgradeRarity.Common;
     [SerializeField] private string _title;
     [SerializeField] private string _description;
     [SerializeField] private float _amountPerLevel;
@@ -13,6 +14,8 @@ public sealed class MetaUpgradeDefinition
     [SerializeField] private int _maxLevel;
 
     public PermanentBonus Bonus => _bonus;
+
+    public UpgradeRarity Rarity => _rarity;
 
     public string Title => _title;
 
