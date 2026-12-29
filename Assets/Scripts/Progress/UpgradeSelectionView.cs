@@ -12,6 +12,7 @@ public class UpgradeSelectionView : MonoBehaviour
     [SerializeField] private TMP_Text[] _optionLabels;
     [SerializeField] private Button _rerollButton;
     [SerializeField] private TMP_Text _rerollLabel;
+    [SerializeField] private Sprite _cardFillSprite;
     [SerializeField] private RewardedAdService _rewardedAds;
 
     [Header("Веса редкости")]
@@ -24,6 +25,7 @@ public class UpgradeSelectionView : MonoBehaviour
     [SerializeField] private float _rerollNonCommonMultiplier = 1.25f;
 
     private readonly List<PlayerUpgrade> _options = new();
+    private readonly List<Image> _optionFrames = new();
     private int _pendingSelections;
     private bool _weaponSelectionOffered;
     private bool _weaponSelection;
@@ -41,6 +43,8 @@ public class UpgradeSelectionView : MonoBehaviour
     {
         for (int i = 0; i < _optionButtons.Length; i++)
         {
+            _optionFrames.Add(PrepareCardVisual(_optionButtons[i]));
+
             int index = i;
             _optionButtons[i].onClick.AddListener(() => Select(index));
         }
@@ -98,6 +102,53 @@ public class UpgradeSelectionView : MonoBehaviour
             PauseNeeded?.Invoke();
     }
 
+    private Image PrepareCardVisual(Button button)
+    {
+        Image background = button != null ? button.image : null;
+
+        if (background == null)
+            return null;
+
+        ColorBlock colors = button.colors;
+        colors.normalColor = Color.white;
+        colors.highlightedColor = new Color(1.25f, 1.25f, 1.25f, 1f);
+        colors.pressedColor = new Color(0.82f, 0.82f, 0.82f, 1f);
+        colors.selectedColor = Color.white;
+        button.colors = colors;
+
+        if (_cardFillSprite == null)
+            return null;
+
+        Image frame = null;
+        Sprite frameSprite = background.sprite;
+
+        if (frameSprite != null)
+        {
+            GameObject frameObject = new GameObject("Frame", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            frameObject.transform.SetParent(button.transform, false);
+
+            RectTransform frameRect = (RectTransform)frameObject.transform;
+            frameRect.anchorMin = Vector2.zero;
+            frameRect.anchorMax = Vector2.one;
+            frameRect.offsetMin = Vector2.zero;
+            frameRect.offsetMax = Vector2.zero;
+            frameRect.SetAsFirstSibling();
+
+            frame = frameObject.GetComponent<Image>();
+            frame.sprite = frameSprite;
+            frame.type = background.type;
+            frame.preserveAspect = background.preserveAspect;
+            frame.pixelsPerUnitMultiplier = background.pixelsPerUnitMultiplier;
+            frame.raycastTarget = false;
+        }
+
+        background.sprite = _cardFillSprite;
+        background.type = Image.Type.Simple;
+        background.preserveAspect = false;
+
+        return frame;
+    }
+
     private void ApplyOptionsToUi()
     {
         for (int i = 0; i < _optionButtons.Length; i++)
@@ -112,9 +163,18 @@ public class UpgradeSelectionView : MonoBehaviour
             string rarityColor = UpgradeRarityInfo.GetColorHex(upgrade.Rarity);
             string rarityTitle = UpgradeRarityInfo.GetTitle(upgrade.Rarity);
 
+            Image frame = i < _optionFrames.Count ? _optionFrames[i] : null;
             Image background = _optionButtons[i].image;
+
             if (background != null)
-                background.color = UpgradeRarityInfo.GetCardColor(upgrade.Rarity);
+            {
+                background.color = frame != null
+                    ? UpgradeRarityInfo.GetCardFillColor(upgrade.Rarity)
+                    : UpgradeRarityInfo.GetCardFrameColor(upgrade.Rarity);
+            }
+
+            if (frame != null)
+                frame.color = UpgradeRarityInfo.GetCardFrameColor(upgrade.Rarity);
 
             _optionLabels[i].text =
                 $"<b>{upgrade.Title}</b>\n" +

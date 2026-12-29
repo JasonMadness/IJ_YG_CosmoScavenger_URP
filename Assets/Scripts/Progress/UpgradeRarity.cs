@@ -9,9 +9,13 @@ public enum UpgradeRarity
 
 public static class UpgradeRarityInfo
 {
-    private static readonly Color CommonCardColor = new Color(0.14f, 0.16f, 0.24f, 1f);
-    private static readonly Color RareCardColor = new Color(0.12f, 0.27f, 0.52f, 1f);
-    private static readonly Color EpicCardColor = new Color(0.32f, 0.14f, 0.48f, 1f);
+    private static readonly Color CommonCardFill = new Color(0.16f, 0.23f, 0.38f, 1f);
+    private static readonly Color RareCardFill = new Color(0.09f, 0.30f, 0.56f, 1f);
+    private static readonly Color EpicCardFill = new Color(0.30f, 0.13f, 0.52f, 1f);
+
+    private static readonly Color CommonCardFrame = new Color(0.72f, 0.80f, 0.96f, 1f);
+    private static readonly Color RareCardFrame = new Color(0.30f, 0.72f, 1f, 1f);
+    private static readonly Color EpicCardFrame = new Color(0.82f, 0.45f, 1f, 1f);
 
     public static string GetTitle(UpgradeRarity rarity)
     {
@@ -31,24 +35,37 @@ public static class UpgradeRarityInfo
         switch (rarity)
         {
             case UpgradeRarity.Rare:
-                return "#4DA6FF";
+                return "#6CC8FF";
             case UpgradeRarity.Epic:
-                return "#C46BFF";
+                return "#D98CFF";
             default:
-                return "#FFFFFF";
+                return "#D8E3FA";
         }
     }
 
-    public static Color GetCardColor(UpgradeRarity rarity)
+    public static Color GetCardFillColor(UpgradeRarity rarity)
     {
         switch (rarity)
         {
             case UpgradeRarity.Rare:
-                return RareCardColor;
+                return RareCardFill;
             case UpgradeRarity.Epic:
-                return EpicCardColor;
+                return EpicCardFill;
             default:
-                return CommonCardColor;
+                return CommonCardFill;
+        }
+    }
+
+    public static Color GetCardFrameColor(UpgradeRarity rarity)
+    {
+        switch (rarity)
+        {
+            case UpgradeRarity.Rare:
+                return RareCardFrame;
+            case UpgradeRarity.Epic:
+                return EpicCardFrame;
+            default:
+                return CommonCardFrame;
         }
     }
 }
