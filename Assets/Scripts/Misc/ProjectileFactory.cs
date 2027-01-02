@@ -4,8 +4,8 @@ public class ProjectileFactory : MonoBehaviour
 {
     [SerializeField] private Projectile _projectilePrefab;
 
-    public Projectile Create()
+    public Projectile Create(Transform parent)
     {
-        return Instantiate(_projectilePrefab, transform);
+        return Instantiate(_projectilePrefab, parent);
     }
 }
