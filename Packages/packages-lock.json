@@ -15,7 +15,7 @@
         "com.unity.nuget.newtonsoft-json": "3.0.2",
         "com.unity.test-framework": "1.1.31"
       },
-      "hash": "a2918e7255010d5dfa7ce0dfc149f4411635f228"
+      "hash": "885664f096d710e3f60d06e5592f0ce209904301"
     },
     "com.unity.burst": {
       "version": "1.8.21",
