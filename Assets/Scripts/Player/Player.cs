@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class Player : MonoBehaviour
@@ -9,6 +10,13 @@ public class Player : MonoBehaviour
     [SerializeField] private EnemyDetector _enemyDetector;
     [SerializeField] private Health _health;
     [SerializeField] private Experience _experience;
+
+    private readonly List<PlayerUpgrade> _takenUpgrades = new();
+
+    public IReadOnlyList<PlayerUpgrade> TakenUpgrades
+    {
+        get { return _takenUpgrades; }
+    }
 
     public float CurrentShootDelay => _playerShooter.CurrentShootDelay;
 
@@ -68,6 +76,15 @@ public class Player : MonoBehaviour
         _playerMover.MoveDirectionChanged -= _playerRotator.OnMoveDirectionChanged;
         _enemyDetector.ClosestEnemyDetected -= _playerRotator.OnEnemyDetected;
         _enemyDetector.ClosestEnemyDetected -= _playerShooter.OnEnemyDetected;
+    }
+
+    public void ApplyUpgrade(PlayerUpgrade upgrade)
+    {
+        if (upgrade == null)
+            return;
+
+        upgrade.Apply(this);
+        _takenUpgrades.Add(upgrade);
     }
 
     public void GainExperience(int amount)

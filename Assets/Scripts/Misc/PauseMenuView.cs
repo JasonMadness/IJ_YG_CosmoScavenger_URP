@@ -63,6 +63,20 @@ public sealed class PauseMenuView : MonoBehaviour
     private const int VolumeFontSize = 24;
     private const int ButtonFontSize = 28;
     private const int SecondsPerMinute = 60;
+    private const float BuildWidth = 390f;
+    private const float BuildGap = 16f;
+    private const float CardOffset = -(BuildWidth + BuildGap) * Half;
+    private const float BuildOffset = CardOffset + (CardWidth + BuildWidth) * Half + BuildGap;
+    private const float BuildTextWidth = 376f;
+    private const float BuildTitleHeight = 40f;
+    private const float WeaponTitleTop = 40f;
+    private const float WeaponTop = 88f;
+    private const float WeaponHeight = 180f;
+    private const float UpgradesTitleTop = 292f;
+    private const float UpgradesTop = 340f;
+    private const float UpgradesHeight = 540f;
+    private const int BuildFontSize = 20;
+    private const int BuildMinFontSize = 14;
 
     private const string ContinueLabel = "Продолжить";
     private const string RetreatLabel = "Отступить";
@@ -91,6 +105,7 @@ public sealed class PauseMenuView : MonoBehaviour
 
     [SerializeField] private Pause _pause;
     [SerializeField] private Waves _waves;
+    [SerializeField] private Player _player;
     [SerializeField] private RunResultsPresenter _runResults;
     [SerializeField] private TMP_FontAsset _fontAsset;
     [SerializeField] private Sprite _panelSprite;
@@ -101,6 +116,8 @@ public sealed class PauseMenuView : MonoBehaviour
     private GameObject _panel;
     private TMP_Text _levelLabel;
     private TMP_Text _statsLabel;
+    private TMP_Text _weaponLabel;
+    private TMP_Text _upgradesLabel;
     private TMP_Text _rewardTitleLabel;
     private TMP_Text _rewardLabel;
     private TMP_Text _warningLabel;
@@ -164,7 +181,9 @@ public sealed class PauseMenuView : MonoBehaviour
         Image card = CreateImage(overlay.transform, "Card", CardColor, true);
         ApplySprite(card, _windowSprite, CardPixelsPerUnitMultiplier);
         RectTransform cardRect = card.rectTransform;
-        Place(cardRect, new Vector2(Half, Half), new Vector2(Half, Half), Vector2.zero, new Vector2(CardWidth, CardHeight));
+        Place(cardRect, new Vector2(Half, Half), new Vector2(Half, Half), new Vector2(CardOffset, 0f), new Vector2(CardWidth, CardHeight));
+
+        BuildSummaryPanel(overlay.transform);
 
         Image titlePlate = CreateImage(cardRect, "TitlePlate", TitlePlateColor);
         ApplySprite(titlePlate, _titleSprite, TitlePixelsPerUnitMultiplier);
@@ -213,6 +232,39 @@ public sealed class PauseMenuView : MonoBehaviour
         PlaceTop((RectTransform)_menuButton.transform, ButtonTop, ButtonWidth, ButtonHeight, ButtonStep);
 
         _panel.SetActive(false);
+    }
+
+    private void BuildSummaryPanel(Transform parent)
+    {
+        Image panel = CreateImage(parent, "BuildPanel", CardColor, true);
+        ApplySprite(panel, _windowSprite, CardPixelsPerUnitMultiplier);
+        RectTransform panelRect = panel.rectTransform;
+        Place(panelRect, new Vector2(Half, Half), new Vector2(Half, Half), new Vector2(BuildOffset, 0f), new Vector2(BuildWidth, CardHeight));
+
+        TMP_Text weaponTitle = CreateText(panelRect, "WeaponTitle", "Оружие", RewardTitleFontSize, FontStyles.Bold, TextAlignmentOptions.Center, RewardTitleColor);
+        PlaceTop(weaponTitle.rectTransform, WeaponTitleTop, BuildTextWidth, BuildTitleHeight);
+
+        _weaponLabel = CreateText(panelRect, "WeaponLabel", string.Empty, BuildFontSize, FontStyles.Normal, TextAlignmentOptions.Top, StatsColor);
+        PlaceTop(_weaponLabel.rectTransform, WeaponTop, BuildTextWidth, WeaponHeight);
+
+        TMP_Text upgradesTitle = CreateText(panelRect, "UpgradesTitle", "Апгрейды", RewardTitleFontSize, FontStyles.Bold, TextAlignmentOptions.Center, RewardTitleColor);
+        PlaceTop(upgradesTitle.rectTransform, UpgradesTitleTop, BuildTextWidth, BuildTitleHeight);
+
+        _upgradesLabel = CreateText(panelRect, "UpgradesLabel", string.Empty, BuildFontSize, FontStyles.Normal, TextAlignmentOptions.Top, StatsColor);
+        _upgradesLabel.enableAutoSizing = true;
+        _upgradesLabel.fontSizeMin = BuildMinFontSize;
+        _upgradesLabel.fontSizeMax = BuildFontSize;
+        _upgradesLabel.overflowMode = TextOverflowModes.Ellipsis;
+        PlaceTop(_upgradesLabel.rectTransform, UpgradesTop, BuildTextWidth, UpgradesHeight);
+    }
+
+    private void RefreshBuildSummary()
+    {
+        if (_player == null)
+            return;
+
+        _weaponLabel.text = BuildSummaryFormatter.FormatWeapon(_player);
+        _upgradesLabel.text = BuildSummaryFormatter.FormatUpgrades(_player.TakenUpgrades);
     }
 
     private Button CreateButton(Transform parent, string objectName, Color color, string label, int fontSize, out TMP_Text labelText)
@@ -296,6 +348,7 @@ public sealed class PauseMenuView : MonoBehaviour
 
         ResetRetreatConfirmation();
         RefreshTexts();
+        RefreshBuildSummary();
         SyncVolumeUi();
         _isOpen = true;
         _panel.SetActive(true);

@@ -327,7 +327,7 @@ public class UpgradeSelectionView : MonoBehaviour
         if (index < 0 || index >= _options.Count)
             return;
 
-        _options[index].Apply(_player);
+        _player.ApplyUpgrade(_options[index]);
         _pendingSelections--;
 
         if (_pendingSelections > 0)

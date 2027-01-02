@@ -14168,6 +14168,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _pause: {fileID: 1910110004}
   _waves: {fileID: 121636120}
+  _player: {fileID: 1672365944}
   _runResults: {fileID: 1910110005}
   _fontAsset: {fileID: 11400000, guid: b760ac50284b0a842a882a52b40746b1, type: 2}
   _panelSprite: {fileID: 21300000, guid: 1f1d5baae1d26404a8a639a07e5c7766, type: 3}
