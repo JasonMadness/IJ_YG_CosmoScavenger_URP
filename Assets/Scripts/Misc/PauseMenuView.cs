@@ -2,6 +2,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using static UiFactory;
 
 public sealed class PauseMenuView : MonoBehaviour
 {
@@ -68,7 +69,6 @@ public sealed class PauseMenuView : MonoBehaviour
     private const string ConfirmRetreatLabel = "Вы уверены?";
     private const string MenuLabel = "В главное меню";
     private const string TimeFormat = "00";
-    private const string FallbackFontResource = "Fonts & Materials/Jupiter SDF";
 
     private static readonly Color OverlayColor = new Color(0.01f, 0.015f, 0.03f, 0.78f);
     private static readonly Color CardColor = new Color(0f, 0.5490196f, 1f, 0.95f);
@@ -148,70 +148,26 @@ public sealed class PauseMenuView : MonoBehaviour
         return minutes.ToString(TimeFormat) + ":" + remainingSeconds.ToString(TimeFormat);
     }
 
-    private static Image CreateImage(Transform parent, string objectName, Color color)
-    {
-        RectTransform rect = CreateRect(parent, objectName);
-        Image image = rect.gameObject.AddComponent<Image>();
-        image.color = color;
-        return image;
-    }
-
-    private static RectTransform CreateRect(Transform parent, string objectName)
-    {
-        GameObject go = new GameObject(objectName, typeof(RectTransform));
-        RectTransform rect = (RectTransform)go.transform;
-        rect.SetParent(parent, false);
-        rect.localScale = Vector3.one;
-        return rect;
-    }
-
-    private static void Stretch(RectTransform rect)
-    {
-        rect.anchorMin = Vector2.zero;
-        rect.anchorMax = Vector2.one;
-        rect.offsetMin = Vector2.zero;
-        rect.offsetMax = Vector2.zero;
-    }
-
     private static void PlaceTop(RectTransform rect, float top, float width, float height, float xOffset = 0f)
     {
-        rect.anchorMin = new Vector2(Half, 1f);
-        rect.anchorMax = new Vector2(Half, 1f);
-        rect.pivot = new Vector2(Half, 1f);
-        rect.anchoredPosition = new Vector2(xOffset, -top);
-        rect.sizeDelta = new Vector2(width, height);
-    }
-
-    private static void ApplySprite(Image image, Sprite sprite, float pixelsPerUnitMultiplier)
-    {
-        if (image == null || sprite == null)
-            return;
-
-        image.sprite = sprite;
-        image.type = Image.Type.Sliced;
-        image.pixelsPerUnitMultiplier = pixelsPerUnitMultiplier;
+        Place(rect, new Vector2(Half, 1f), new Vector2(Half, 1f), new Vector2(xOffset, -top), new Vector2(width, height));
     }
 
     private void BuildLayout()
     {
         RectTransform root = (RectTransform)transform;
 
-        Image overlay = CreateImage(root, "PausePanel", OverlayColor);
+        Image overlay = CreateImage(root, "PausePanel", OverlayColor, true);
         Stretch(overlay.rectTransform);
         _panel = overlay.gameObject;
 
-        Image card = CreateImage(overlay.transform, "Card", CardColor);
+        Image card = CreateImage(overlay.transform, "Card", CardColor, true);
         ApplySprite(card, _windowSprite, CardPixelsPerUnitMultiplier);
         RectTransform cardRect = card.rectTransform;
-        cardRect.anchorMin = new Vector2(Half, Half);
-        cardRect.anchorMax = new Vector2(Half, Half);
-        cardRect.pivot = new Vector2(Half, Half);
-        cardRect.anchoredPosition = Vector2.zero;
-        cardRect.sizeDelta = new Vector2(CardWidth, CardHeight);
+        Place(cardRect, new Vector2(Half, Half), new Vector2(Half, Half), Vector2.zero, new Vector2(CardWidth, CardHeight));
 
         Image titlePlate = CreateImage(cardRect, "TitlePlate", TitlePlateColor);
         ApplySprite(titlePlate, _titleSprite, TitlePixelsPerUnitMultiplier);
-        titlePlate.raycastTarget = false;
         PlaceTop(titlePlate.rectTransform, TitlePlateTop, TitlePlateWidth, TitlePlateHeight);
 
         TMP_Text title = CreateText(cardRect, "Title", "Пауза", TitleFontSize, FontStyles.Bold, TextAlignmentOptions.Center, TitleColor);
@@ -261,7 +217,7 @@ public sealed class PauseMenuView : MonoBehaviour
 
     private Button CreateButton(Transform parent, string objectName, Color color, string label, int fontSize, out TMP_Text labelText)
     {
-        Image image = CreateImage(parent, objectName, color);
+        Image image = CreateImage(parent, objectName, color, true);
         ApplySprite(image, _buttonSprite, ButtonPixelsPerUnitMultiplier);
         Button button = image.gameObject.AddComponent<Button>();
         button.targetGraphic = image;
@@ -277,20 +233,17 @@ public sealed class PauseMenuView : MonoBehaviour
         RectTransform root = CreateRect(parent, objectName);
         Slider slider = root.gameObject.AddComponent<Slider>();
 
-        Image background = CreateImage(root, "Background", SliderBackgroundColor);
+        Image background = CreateImage(root, "Background", SliderBackgroundColor, true);
         ApplySprite(background, _panelSprite, SliderPixelsPerUnitMultiplier);
         Stretch(background.rectTransform);
 
         RectTransform fillArea = CreateRect(root, "Fill Area");
         Stretch(fillArea);
 
-        Image fill = CreateImage(fillArea, "Fill", SliderFillColor);
+        Image fill = CreateImage(fillArea, "Fill", SliderFillColor, true);
         ApplySprite(fill, _panelSprite, SliderPixelsPerUnitMultiplier);
         RectTransform fillRect = fill.rectTransform;
-        fillRect.anchorMin = Vector2.zero;
-        fillRect.anchorMax = Vector2.one;
-        fillRect.offsetMin = Vector2.zero;
-        fillRect.offsetMax = Vector2.zero;
+        Stretch(fillRect);
 
         RectTransform handleArea = CreateRect(root, "Handle Slide Area");
         handleArea.anchorMin = Vector2.zero;
@@ -298,7 +251,7 @@ public sealed class PauseMenuView : MonoBehaviour
         handleArea.offsetMin = new Vector2(VolumeHandleWidth * Half, 0f);
         handleArea.offsetMax = new Vector2(-VolumeHandleWidth * Half, 0f);
 
-        Image handle = CreateImage(handleArea, "Handle", SliderHandleColor);
+        Image handle = CreateImage(handleArea, "Handle", SliderHandleColor, true);
         ApplySprite(handle, _panelSprite, SliderPixelsPerUnitMultiplier);
         RectTransform handleRect = handle.rectTransform;
         handleRect.sizeDelta = new Vector2(VolumeHandleWidth, 0f);
@@ -322,30 +275,13 @@ public sealed class PauseMenuView : MonoBehaviour
         TextAlignmentOptions alignment,
         Color color)
     {
-        RectTransform rect = CreateRect(parent, objectName);
-        TMP_Text text = rect.gameObject.AddComponent<TextMeshProUGUI>();
-        text.font = ResolveFont();
+        TMP_Text text = CreateLabel(parent, objectName, _fontAsset, fontStyle, alignment);
         text.fontSize = fontSize;
-        text.fontStyle = fontStyle;
-        text.alignment = alignment;
         text.color = color;
         text.text = content;
-        text.raycastTarget = false;
         text.richText = true;
         text.enableWordWrapping = true;
-        text.overflowMode = TextOverflowModes.Overflow;
         return text;
-    }
-
-    private TMP_FontAsset ResolveFont()
-    {
-        if (_fontAsset != null)
-            return _fontAsset;
-
-        if (TMP_Settings.defaultFontAsset != null)
-            return TMP_Settings.defaultFontAsset;
-
-        return Resources.Load<TMP_FontAsset>(FallbackFontResource);
     }
 
     private bool CanOpen()

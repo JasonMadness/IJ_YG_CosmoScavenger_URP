@@ -2,12 +2,10 @@ using System.Globalization;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using static UiFactory;
 
 public sealed class BossHealthBarView : MonoBehaviour
 {
-    private const float ReferenceWidth = 1920f;
-    private const float ReferenceHeight = 1080f;
-    private const float ScaleMatch = 0.5f;
     private const int CanvasSortingOrder = -10;
     private const float Half = 0.5f;
 
@@ -36,7 +34,6 @@ public sealed class BossHealthBarView : MonoBehaviour
     private const string PercentFormat = "0.0";
     private const string PercentSuffix = "%";
     private const string BossLabelText = "БОСС";
-    private const string FallbackFontResource = "Fonts & Materials/Jupiter SDF";
 
     private static readonly Color FrameColor = new Color(0f, 0.5490196f, 1f, 0.95f);
     private static readonly Color TitlePlateColor = new Color(0f, 0.5490196f, 1f, 1f);
@@ -145,68 +142,27 @@ public sealed class BossHealthBarView : MonoBehaviour
         mark.anchorMax = new Vector2(x, Half);
     }
 
-    private static TMP_FontAsset ResolveFont()
-    {
-        if (TMP_Settings.defaultFontAsset != null)
-            return TMP_Settings.defaultFontAsset;
-
-        return Resources.Load<TMP_FontAsset>(FallbackFontResource);
-    }
-
-    private static void ApplySprite(Image image, Sprite sprite, float pixelsPerUnitMultiplier)
-    {
-        if (image == null || sprite == null)
-            return;
-
-        image.sprite = sprite;
-        image.type = Image.Type.Sliced;
-        image.pixelsPerUnitMultiplier = pixelsPerUnitMultiplier;
-    }
-
     private void EnsureBuilt()
     {
         if (_root != null)
             return;
 
-        GameObject canvasObject = new GameObject("BossHealthBarCanvas", typeof(RectTransform));
-        canvasObject.transform.SetParent(transform, false);
-
-        Canvas canvas = canvasObject.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = CanvasSortingOrder;
-
-        CanvasScaler scaler = canvasObject.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(ReferenceWidth, ReferenceHeight);
-        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-        scaler.matchWidthOrHeight = ScaleMatch;
+        GameObject canvasObject = CreateOverlayCanvas(transform, "BossHealthBarCanvas", CanvasSortingOrder);
 
         _root = canvasObject;
 
         RectTransform barRect = CreateRect(canvasObject.transform, "BossHealthBar");
-        barRect.anchorMin = new Vector2(Half, 1f);
-        barRect.anchorMax = new Vector2(Half, 1f);
-        barRect.pivot = new Vector2(Half, 1f);
-        barRect.anchoredPosition = new Vector2(0f, -BarTop);
-        barRect.sizeDelta = new Vector2(BarWidth, BarHeight);
+        Place(barRect, new Vector2(Half, 1f), new Vector2(Half, 1f), new Vector2(0f, -BarTop), new Vector2(BarWidth, BarHeight));
 
         Image titlePlate = CreateImage(barRect, "TitlePlate", TitlePlateColor);
         ApplySprite(titlePlate, _titleSprite, TitlePixelsPerUnitMultiplier);
         RectTransform titlePlateRect = titlePlate.rectTransform;
-        titlePlateRect.anchorMin = new Vector2(Half, 1f);
-        titlePlateRect.anchorMax = new Vector2(Half, 1f);
-        titlePlateRect.pivot = new Vector2(Half, 0f);
-        titlePlateRect.anchoredPosition = new Vector2(0f, LabelGap - TitlePlateOffset);
-        titlePlateRect.sizeDelta = new Vector2(TitlePlateWidth, TitlePlateHeight);
+        Place(titlePlateRect, new Vector2(Half, 1f), new Vector2(Half, 0f), new Vector2(0f, LabelGap - TitlePlateOffset), new Vector2(TitlePlateWidth, TitlePlateHeight));
 
         TMP_Text bossLabel = CreateText(barRect, "BossLabel", BossLabelFontSize, BossLabelColor);
         bossLabel.text = BossLabelText;
         RectTransform labelRect = bossLabel.rectTransform;
-        labelRect.anchorMin = new Vector2(Half, 1f);
-        labelRect.anchorMax = new Vector2(Half, 1f);
-        labelRect.pivot = new Vector2(Half, 0f);
-        labelRect.anchoredPosition = new Vector2(0f, LabelGap);
-        labelRect.sizeDelta = new Vector2(LabelWidth, LabelHeight);
+        Place(labelRect, new Vector2(Half, 1f), new Vector2(Half, 0f), new Vector2(0f, LabelGap), new Vector2(LabelWidth, LabelHeight));
 
         Image frame = CreateImage(barRect, "Frame", FrameColor);
         ApplySprite(frame, _frameSprite, FramePixelsPerUnitMultiplier);
@@ -220,10 +176,7 @@ public sealed class BossHealthBarView : MonoBehaviour
 
         Image fill = CreateImage(track.transform, "Fill", FillColor);
         _fillRect = fill.rectTransform;
-        _fillRect.anchorMin = Vector2.zero;
-        _fillRect.anchorMax = Vector2.one;
-        _fillRect.offsetMin = Vector2.zero;
-        _fillRect.offsetMax = Vector2.zero;
+        Stretch(_fillRect);
 
         Image shine = CreateImage(fill.transform, "Shine", FillShineColor);
         shine.rectTransform.anchorMin = new Vector2(0f, Half);
@@ -245,11 +198,7 @@ public sealed class BossHealthBarView : MonoBehaviour
     private static RectTransform CreatePhaseMark(Transform parent, string objectName, float trackHeight)
     {
         RectTransform mark = CreateRect(parent, objectName);
-        mark.anchorMin = new Vector2(Half, Half);
-        mark.anchorMax = new Vector2(Half, Half);
-        mark.pivot = new Vector2(Half, Half);
-        mark.anchoredPosition = Vector2.zero;
-        mark.sizeDelta = new Vector2(PhaseMarkWidth, trackHeight + PhaseMarkHeightOverflow);
+        Place(mark, new Vector2(Half, Half), new Vector2(Half, Half), Vector2.zero, new Vector2(PhaseMarkWidth, trackHeight + PhaseMarkHeightOverflow));
 
         Image backing = CreateImage(mark, "Backing", PhaseMarkColor);
         Stretch(backing.rectTransform);
@@ -265,53 +214,13 @@ public sealed class BossHealthBarView : MonoBehaviour
         return mark;
     }
 
-    private static RectTransform CreateRect(Transform parent, string objectName)
-    {
-        GameObject go = new GameObject(objectName, typeof(RectTransform));
-        RectTransform rect = (RectTransform)go.transform;
-        rect.SetParent(parent, false);
-        rect.localScale = Vector3.one;
-        return rect;
-    }
-
-    private static Image CreateImage(Transform parent, string objectName, Color color)
-    {
-        RectTransform rect = CreateRect(parent, objectName);
-        Image image = rect.gameObject.AddComponent<Image>();
-        image.color = color;
-        image.raycastTarget = false;
-        return image;
-    }
-
     private static TMP_Text CreateText(Transform parent, string objectName, int fontSize, Color color)
     {
-        RectTransform rect = CreateRect(parent, objectName);
-        TMP_Text text = rect.gameObject.AddComponent<TextMeshProUGUI>();
-        text.font = ResolveFont();
+        TMP_Text text = CreateLabel(parent, objectName, null, FontStyles.Bold, TextAlignmentOptions.Center);
         text.fontSize = fontSize;
-        text.fontStyle = FontStyles.Bold;
-        text.alignment = TextAlignmentOptions.Center;
         text.color = color;
         text.outlineWidth = OutlineWidth;
         text.outlineColor = OutlineColor;
-        text.raycastTarget = false;
-        text.enableWordWrapping = false;
-        text.overflowMode = TextOverflowModes.Overflow;
         return text;
-    }
-
-    private static void Stretch(RectTransform rect)
-    {
-        rect.anchorMin = Vector2.zero;
-        rect.anchorMax = Vector2.one;
-        rect.offsetMin = Vector2.zero;
-        rect.offsetMax = Vector2.zero;
-    }
-
-    private static void Inset(RectTransform rect, float left, float right, float top, float bottom)
-    {
-        Stretch(rect);
-        rect.offsetMin = new Vector2(left, bottom);
-        rect.offsetMax = new Vector2(-right, -top);
     }
 }

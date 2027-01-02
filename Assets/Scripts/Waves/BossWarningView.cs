@@ -1,12 +1,10 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using static UiFactory;
 
 public sealed class BossWarningView : MonoBehaviour
 {
-    private const float ReferenceWidth = 1920f;
-    private const float ReferenceHeight = 1080f;
-    private const float ScaleMatch = 0.5f;
     private const int CanvasSortingOrder = -10;
     private const float Half = 0.5f;
 
@@ -28,7 +26,6 @@ public sealed class BossWarningView : MonoBehaviour
     private const float OutlineWidth = 0.25f;
 
     private const string LabelText = "БОСС ПРИБЛИЖАЕТСЯ";
-    private const string FallbackFontResource = "Fonts & Materials/Jupiter SDF";
 
     private static readonly Color PanelColor = new Color(0f, 0.5490196f, 1f, 0.95f);
     private static readonly Color TitlePlateColor = new Color(0f, 0.5490196f, 1f, 1f);
@@ -85,50 +82,17 @@ public sealed class BossWarningView : MonoBehaviour
             _root.SetActive(false);
     }
 
-    private static TMP_FontAsset ResolveFont()
-    {
-        if (TMP_Settings.defaultFontAsset != null)
-            return TMP_Settings.defaultFontAsset;
-
-        return Resources.Load<TMP_FontAsset>(FallbackFontResource);
-    }
-
-    private static void ApplySprite(Image image, Sprite sprite, float pixelsPerUnitMultiplier)
-    {
-        if (image == null || sprite == null)
-            return;
-
-        image.sprite = sprite;
-        image.type = Image.Type.Sliced;
-        image.pixelsPerUnitMultiplier = pixelsPerUnitMultiplier;
-    }
-
     private void EnsureBuilt()
     {
         if (_root != null)
             return;
 
-        GameObject canvasObject = new GameObject("BossWarningCanvas", typeof(RectTransform));
-        canvasObject.transform.SetParent(transform, false);
-
-        Canvas canvas = canvasObject.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = CanvasSortingOrder;
-
-        CanvasScaler scaler = canvasObject.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(ReferenceWidth, ReferenceHeight);
-        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-        scaler.matchWidthOrHeight = ScaleMatch;
+        GameObject canvasObject = CreateOverlayCanvas(transform, "BossWarningCanvas", CanvasSortingOrder);
 
         _root = canvasObject;
 
         RectTransform panelRect = CreateRect(canvasObject.transform, "BossWarningPanel");
-        panelRect.anchorMin = new Vector2(Half, Half);
-        panelRect.anchorMax = new Vector2(Half, Half);
-        panelRect.pivot = new Vector2(Half, Half);
-        panelRect.anchoredPosition = Vector2.zero;
-        panelRect.sizeDelta = new Vector2(PanelWidth, PanelHeight);
+        Place(panelRect, new Vector2(Half, Half), new Vector2(Half, Half), Vector2.zero, new Vector2(PanelWidth, PanelHeight));
 
         Image panel = CreateImage(panelRect, "Panel", PanelColor);
         ApplySprite(panel, _panelSprite, PanelPixelsPerUnitMultiplier);
@@ -137,74 +101,29 @@ public sealed class BossWarningView : MonoBehaviour
         Image titlePlate = CreateImage(panelRect, "TitlePlate", TitlePlateColor);
         ApplySprite(titlePlate, _titleSprite, TitlePixelsPerUnitMultiplier);
         RectTransform titlePlateRect = titlePlate.rectTransform;
-        titlePlateRect.anchorMin = new Vector2(Half, 1f);
-        titlePlateRect.anchorMax = new Vector2(Half, 1f);
-        titlePlateRect.pivot = new Vector2(Half, 1f);
-        titlePlateRect.anchoredPosition = new Vector2(0f, -TitlePlateTop);
-        titlePlateRect.sizeDelta = new Vector2(TitlePlateWidth, TitlePlateHeight);
+        Place(titlePlateRect, new Vector2(Half, 1f), new Vector2(Half, 1f), new Vector2(0f, -TitlePlateTop), new Vector2(TitlePlateWidth, TitlePlateHeight));
 
         TMP_Text label = CreateText(panelRect, "WarningLabel");
         label.text = LabelText;
         label.fontSize = LabelFontSize;
         label.color = LabelColor;
         RectTransform labelRect = label.rectTransform;
-        labelRect.anchorMin = new Vector2(Half, 1f);
-        labelRect.anchorMax = new Vector2(Half, 1f);
-        labelRect.pivot = new Vector2(Half, 1f);
-        labelRect.anchoredPosition = new Vector2(0f, -LabelTop);
-        labelRect.sizeDelta = new Vector2(LabelWidth, LabelHeight);
+        Place(labelRect, new Vector2(Half, 1f), new Vector2(Half, 1f), new Vector2(0f, -LabelTop), new Vector2(LabelWidth, LabelHeight));
 
         _countLabel = CreateText(panelRect, "CountLabel");
         _countLabel.fontSize = CountFontSize;
         _countLabel.color = CountColor;
         RectTransform countRect = _countLabel.rectTransform;
-        countRect.anchorMin = new Vector2(Half, Half);
-        countRect.anchorMax = new Vector2(Half, Half);
-        countRect.pivot = new Vector2(Half, Half);
-        countRect.anchoredPosition = new Vector2(0f, CountOffsetY);
-        countRect.sizeDelta = new Vector2(CountWidth, CountHeight);
+        Place(countRect, new Vector2(Half, Half), new Vector2(Half, Half), new Vector2(0f, CountOffsetY), new Vector2(CountWidth, CountHeight));
 
         _root.SetActive(false);
     }
 
-    private static RectTransform CreateRect(Transform parent, string objectName)
-    {
-        GameObject go = new GameObject(objectName, typeof(RectTransform));
-        RectTransform rect = (RectTransform)go.transform;
-        rect.SetParent(parent, false);
-        rect.localScale = Vector3.one;
-        return rect;
-    }
-
-    private static Image CreateImage(Transform parent, string objectName, Color color)
-    {
-        RectTransform rect = CreateRect(parent, objectName);
-        Image image = rect.gameObject.AddComponent<Image>();
-        image.color = color;
-        image.raycastTarget = false;
-        return image;
-    }
-
     private static TMP_Text CreateText(Transform parent, string objectName)
     {
-        RectTransform rect = CreateRect(parent, objectName);
-        TMP_Text text = rect.gameObject.AddComponent<TextMeshProUGUI>();
-        text.font = ResolveFont();
-        text.fontStyle = FontStyles.Bold;
-        text.alignment = TextAlignmentOptions.Center;
+        TMP_Text text = CreateLabel(parent, objectName, null, FontStyles.Bold, TextAlignmentOptions.Center);
         text.outlineWidth = OutlineWidth;
         text.outlineColor = OutlineColor;
-        text.raycastTarget = false;
-        text.enableWordWrapping = false;
-        text.overflowMode = TextOverflowModes.Overflow;
         return text;
-    }
-
-    private static void Stretch(RectTransform rect)
-    {
-        rect.anchorMin = Vector2.zero;
-        rect.anchorMax = Vector2.one;
-        rect.offsetMin = Vector2.zero;
-        rect.offsetMax = Vector2.zero;
     }
 }
